@@ -37,7 +37,9 @@ fun HistoryScreen(records: List<MangoRecord>, onRecordClick: (MangoRecord) -> Un
                     unfocusedContainerColor = Color(0xFFF5F8F5),
                     focusedContainerColor = Color(0xFFF5F8F5),
                     unfocusedIndicatorColor = Color.Transparent,
-                    focusedIndicatorColor = Color.Transparent
+                    focusedIndicatorColor = Color.Transparent,
+                    focusedTextColor = Color(0xFF1A1A1A),
+                    unfocusedTextColor = Color(0xFF1A1A1A)
                 )
             )
         }

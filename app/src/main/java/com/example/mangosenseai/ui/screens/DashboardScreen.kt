@@ -1,6 +1,8 @@
 package com.example.mangosenseai.ui.screens
 
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
@@ -9,7 +11,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.*
 import androidx.compose.material3.*
-import androidx.compose.runtime.Composable
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Brush
@@ -25,6 +27,8 @@ import com.example.mangosenseai.ui.theme.MangoGreenPrimary
 import com.example.mangosenseai.models.SampleData
 import androidx.compose.ui.tooling.preview.Preview
 import com.example.mangosenseai.ui.theme.MangoSenseAITheme
+import java.util.Calendar
+import java.util.Date
 
 @Composable
 fun DashboardScreen(
@@ -34,6 +38,15 @@ fun DashboardScreen(
     onViewAllClick: () -> Unit,
     onRecordClick: (MangoRecord) -> Unit
 ) {
+    val weeklyData = remember(records) { calculateWeeklyData(records) }
+    val currentDayIndex = remember { 
+        val cal = Calendar.getInstance()
+        // Calendar.DAY_OF_WEEK: 1=Sun, 2=Mon... 7=Sat
+        // We want: 0=Mon, 1=Tue... 6=Sun
+        val day = cal.get(Calendar.DAY_OF_WEEK)
+        if (day == Calendar.SUNDAY) 6 else day - 2
+    }
+
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
@@ -48,7 +61,7 @@ fun DashboardScreen(
         }
 
         item {
-            ChartSection()
+            ChartSection(weeklyData, currentDayIndex)
         }
 
         item {
@@ -118,59 +131,140 @@ fun StatsSection() {
 }
 
 @Composable
-fun ChartSection() {
+fun ChartSection(data: List<Int>, currentDayIndex: Int) {
+    var selectedDayIndex by remember { mutableIntStateOf(-1) }
+    
     Card(
         modifier = Modifier
             .padding(horizontal = 20.dp)
-            .fillMaxWidth(),
+            .fillMaxWidth()
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null
+            ) { selectedDayIndex = -1 }, // Clear selection when clicking card bg
         shape = RoundedCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = Color.White),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
-                Text(text = "This Week", fontWeight = FontWeight.Bold, fontSize = 15.sp)
-                Text(text = "85 total", color = MangoGreenPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
+                Text(
+                    text = "This Week",
+                    fontWeight = FontWeight.Bold,
+                    fontSize = 15.sp,
+                    color = Color(0xFF1A1A1A)
+                )
+                Text(text = "${data.sum()} total", color = MangoGreenPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
             }
             Spacer(modifier = Modifier.height(14.dp))
             // Weekly Chart
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(90.dp),
+                    .height(130.dp), // Increased height for professional floating display
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 verticalAlignment = Alignment.Bottom
             ) {
-                val data = listOf(8, 14, 11, 19, 22, 7, 4)
                 val days = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
+                val maxVal = data.maxOrNull()?.coerceAtLeast(1) ?: 1
                 
                 data.forEachIndexed { index, value ->
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.Bottom
+                    Box(
+                        modifier = Modifier
+                            .weight(1f)
+                            .fillMaxHeight()
+                            .clickable(
+                                interactionSource = remember { MutableInteractionSource() },
+                                indication = null
+                            ) { selectedDayIndex = if (selectedDayIndex == index) -1 else index },
+                        contentAlignment = Alignment.BottomCenter
                     ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height((value * 2.5).dp) // Scaled height for better visibility
-                                .background(
-                                    if (index == 4) MangoGreenPrimary else Color(0xFFA5D6A7),
-                                    RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)
+                        Column(
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.Bottom,
+                            modifier = Modifier.fillMaxSize()
+                        ) {
+                            val barHeight = (value.toFloat() / maxVal * 60).dp
+                            
+                            Box(
+                                modifier = Modifier
+                                    .fillMaxWidth(0.6f)
+                                    .height(barHeight)
+                                    .background(
+                                        if (index == currentDayIndex) MangoGreenPrimary else Color(0xFFA5D6A7),
+                                        RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp)
+                                    )
+                            )
+                            Spacer(modifier = Modifier.height(8.dp))
+                            Text(
+                                text = days[index],
+                                fontSize = 10.sp,
+                                color = if (index == currentDayIndex) MangoGreenPrimary else Color.Gray,
+                                fontWeight = if (index == currentDayIndex) FontWeight.Bold else FontWeight.Medium
+                            )
+                        }
+
+                        if (selectedDayIndex == index) {
+                            val barHeight = (value.toFloat() / maxVal * 60).dp
+                            // Professional floating tooltip
+                            Card(
+                                shape = RoundedCornerShape(8.dp),
+                                colors = CardDefaults.cardColors(containerColor = Color(0xFF333333)),
+                                elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
+                                modifier = Modifier
+                                    .padding(bottom = barHeight + 35.dp) // Float above the bar
+                                    .align(Alignment.BottomCenter)
+                            ) {
+                                Text(
+                                    text = value.toString(),
+                                    color = Color.White,
+                                    fontSize = 11.sp,
+                                    fontWeight = FontWeight.ExtraBold,
+                                    modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
                                 )
-                        )
-                        Spacer(modifier = Modifier.height(8.dp))
-                        Text(
-                            text = days[index],
-                            fontSize = 10.sp,
-                            color = Color.Gray,
-                            fontWeight = FontWeight.Medium
-                        )
+                            }
+                        }
                     }
                 }
             }
         }
     }
+}
+
+private fun calculateWeeklyData(records: List<MangoRecord>): List<Int> {
+    val counts = MutableList(7) { 0 }
+    
+    // Set to current Monday
+    val monday = Calendar.getInstance().apply {
+        set(Calendar.HOUR_OF_DAY, 0)
+        set(Calendar.MINUTE, 0)
+        set(Calendar.SECOND, 0)
+        set(Calendar.MILLISECOND, 0)
+        
+        val dayOfWeek = get(Calendar.DAY_OF_WEEK)
+        if (dayOfWeek == Calendar.SUNDAY) {
+            add(Calendar.DATE, -6)
+        } else {
+            add(Calendar.DATE, -(dayOfWeek - Calendar.MONDAY))
+        }
+    }
+
+    val nextMonday = (monday.clone() as Calendar).apply {
+        add(Calendar.DATE, 7)
+    }
+
+    records.forEach { record ->
+        val recordCal = Calendar.getInstance().apply { time = record.timestamp }
+        if (recordCal.after(monday) && recordCal.before(nextMonday)) {
+            val day = recordCal.get(Calendar.DAY_OF_WEEK)
+            val index = if (day == Calendar.SUNDAY) 6 else day - 2
+            if (index in 0..6) {
+                counts[index]++
+            }
+        }
+    }
+    
+    return counts
 }
 
 @Composable
@@ -181,7 +275,12 @@ fun RecentSection(
 ) {
     Column(modifier = Modifier.padding(20.dp)) {
         Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
-            Text(text = "Recent Classifications", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+            Text(
+                text = "Recent Classifications",
+                fontWeight = FontWeight.Bold,
+                fontSize = 15.sp,
+                color = Color(0xFF1A1A1A)
+            )
             TextButton(onClick = onViewAllClick) {
                 Text(text = "View all", color = MangoGreenPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
                 Icon(Icons.Default.ChevronRight, contentDescription = null, tint = MangoGreenPrimary, modifier = Modifier.size(14.dp))
@@ -189,7 +288,7 @@ fun RecentSection(
         }
         Spacer(modifier = Modifier.height(12.dp))
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            records.take(4).forEach { record ->
+            records.take(3).forEach { record ->
                 MangoRecordItem(record = record, onClick = { onRecordClick(record) })
             }
         }

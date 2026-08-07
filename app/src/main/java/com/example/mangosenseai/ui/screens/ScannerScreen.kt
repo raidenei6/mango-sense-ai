@@ -39,7 +39,7 @@ import com.example.mangosenseai.ui.theme.MangoGreenPrimary
 import com.example.mangosenseai.ui.theme.MangoYellow
 
 @Composable
-fun ScannerScreen(onCapture: () -> Unit) {
+fun ScannerScreen(onCapture: (Uri) -> Unit) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var capturedImageUri by remember { mutableStateOf<Uri?>(null) }
@@ -273,7 +273,7 @@ fun ScannerScreen(onCapture: () -> Unit) {
                     }
                     
                     Button(
-                        onClick = { onCapture() },
+                        onClick = { onCapture(capturedImageUri!!) },
                         modifier = Modifier.weight(1f),
                         colors = ButtonDefaults.buttonColors(
                             containerColor = MangoGreenPrimary,

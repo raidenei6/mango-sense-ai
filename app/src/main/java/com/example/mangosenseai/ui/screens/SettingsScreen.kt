@@ -54,7 +54,9 @@ fun SettingsScreen() {
                             unfocusedContainerColor = Color(0xFFF9FBF9),
                             focusedContainerColor = Color(0xFFF9FBF9),
                             unfocusedIndicatorColor = Color(0xFFE8F5E9),
-                            focusedIndicatorColor = MangoGreenPrimary
+                            focusedIndicatorColor = MangoGreenPrimary,
+                            focusedTextColor = Color(0xFF1A1A1A),
+                            unfocusedTextColor = Color(0xFF1A1A1A)
                         )
                     )
                 }
@@ -104,7 +106,13 @@ fun SettingsItem(icon: ImageVector, label: String, action: @Composable () -> Uni
             Icon(icon, contentDescription = null, tint = MangoGreenPrimary, modifier = Modifier.size(16.dp))
         }
         Spacer(modifier = Modifier.width(12.dp))
-        Text(label, modifier = Modifier.weight(1f), fontSize = 14.sp, fontWeight = FontWeight.Medium)
+        Text(
+            text = label,
+            modifier = Modifier.weight(1f),
+            fontSize = 14.sp,
+            fontWeight = FontWeight.Medium,
+            color = Color(0xFF1A1A1A)
+        )
         action()
     }
 }

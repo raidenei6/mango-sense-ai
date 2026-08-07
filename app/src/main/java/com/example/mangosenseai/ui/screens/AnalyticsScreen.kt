@@ -70,7 +70,12 @@ fun AnalyticsScreen() {
                 colors = CardDefaults.cardColors(containerColor = Color.White)
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
-                    Text("${period.replaceFirstChar { it.uppercase() }} Detection Trend", fontWeight = FontWeight.Bold, fontSize = 15.sp)
+                    Text(
+                        text = "${period.replaceFirstChar { it.uppercase() }} Detection Trend",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
+                        color = Color(0xFF1A1A1A)
+                    )
                     Spacer(modifier = Modifier.height(16.dp))
                     Box(modifier = Modifier.fillMaxWidth().height(120.dp).background(Color(0xFFF9FBF9), RoundedCornerShape(10.dp)), contentAlignment = Alignment.Center) {
                         Text("Trend Chart Placeholder", color = Color.LightGray, fontSize = 12.sp)
@@ -97,7 +102,12 @@ fun AnalyticsPiePlaceholder(title: String, modifier: Modifier = Modifier) {
         colors = CardDefaults.cardColors(containerColor = Color.White)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
-            Text(title, fontWeight = FontWeight.Bold, fontSize = 13.sp)
+            Text(
+                text = title,
+                fontWeight = FontWeight.Bold,
+                fontSize = 13.sp,
+                color = Color(0xFF1A1A1A)
+            )
             Spacer(modifier = Modifier.height(8.dp))
             Box(modifier = Modifier.size(90.dp).align(Alignment.CenterHorizontally).background(Color(0xFFF9FBF9), CircleShape), contentAlignment = Alignment.Center) {
                  Text("Pie", color = Color.LightGray, fontSize = 10.sp)

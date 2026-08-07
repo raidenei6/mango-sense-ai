@@ -1,8 +1,7 @@
-# Tasks: Scanner Image Confirmation
+# Tasks: Dynamic Weekly Chart on Dashboard
 
-- [x] Update `ScannerScreen.kt`
-    - [x] Add `capturedImageUri` state
-    - [x] Update Gallery launcher logic
-    - [x] Update Camera capture logic
-    - [x] Implement Confirmation UI overlay
-- [ ] Verify functionality
+- [ ] Modify `ChartSection` to accept data
+- [ ] Implement weekly data calculation in `DashboardScreen`
+- [ ] Add `java.util.Calendar` logic for date filtering
+- [ ] Update UI to highlight the current day
+- [ ] Verify functionality with real data

@@ -131,7 +131,12 @@ fun MangoStatCard(
                 Icon(icon, contentDescription = null, tint = iconColor, modifier = Modifier.size(18.dp))
             }
             Spacer(modifier = Modifier.height(8.dp))
-            Text(text = value, fontWeight = FontWeight.ExtraBold, fontSize = 16.sp, color = Color.Black)
+            Text(
+                text = value,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 16.sp,
+                color = Color(0xFF1A1A1A)
+            )
             Text(text = label, fontSize = 9.sp, color = Color.Gray)
         }
     }
@@ -173,8 +178,16 @@ fun MangoRecordItem(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceBetween
                 ) {
-                    Text(text = "${record.size.label} · 15m ago", fontSize = 12.sp, color = Color.Gray)
-                    Text(text = "${record.confidence}%", fontWeight = FontWeight.Bold, color = MangoGreenPrimary)
+                    Text(
+                        text = "${record.size.label} · 15m ago",
+                        fontSize = 12.sp,
+                        color = Color.Gray
+                    )
+                    Text(
+                        text = "${record.confidence}%",
+                        fontWeight = FontWeight.Bold,
+                        color = MangoGreenPrimary
+                    )
                 }
             }
             Icon(Icons.Default.ChevronRight, contentDescription = null, tint = Color.LightGray)

@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "538879001055",
+    "project_id": "mango-sense-4cdc0",
+    "storage_bucket": "mango-sense-4cdc0.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:538879001055:android:92176e1f32b4f91c2b046a",
+        "android_client_info": {
+          "package_name": "com.example.mangosenseai"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyBPQY6kwwpPEAOWs8CiSHxnijbntHsdve8"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

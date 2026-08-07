@@ -1,25 +1,24 @@
-# Walkthrough: Scanner Image Confirmation
+# Walkthrough: Interactive Weekly Chart
 
-I have added a "Retake or Confirm" step to the `ScannerScreen`. This allows users to review the image they captured or uploaded before it is sent to the CNN model for analysis.
+I have updated the **"This Week"** chart on the Dashboard to be interactive. You can now see the exact number of classifications for each day by tapping on the corresponding bar.
 
 ## Changes Made
 
-### Scanner Screen Enhancements
-- **State Management**: Added a `capturedImageUri` state to track the image currently being reviewed.
-- **Gallery Integration**: Updated the Gallery picker to show the selected image in the confirmation overlay instead of navigating immediately.
-- **Camera Simulation**: Updated the capture button to trigger the confirmation UI (currently using a placeholder image for the preview).
-- **Confirmation Overlay**:
-    - Full-screen preview of the captured/uploaded image.
-    - **Retake Button**: Clears the current image and returns the user to the live camera/scanner interface.
-    - **Confirm Button**: Proceeds to the analysis phase.
+### 1. Selection State
+- Added `selectedDayIndex` state to [DashboardScreen.kt](file:///C:/Users/Raiden Ei/AndroidStudioProjects/MangoSenseAI/app/src/main/java/com/example/mangosenseai/ui/screens/DashboardScreen.kt) to track which day is currently tapped.
+
+### 2. Tap Interaction
+- **Daily Bars**: Each bar in the chart is now clickable. Tapping a bar selects it and displays its value. Tapping it again (or tapping elsewhere) deselects it.
+- **Card Background**: Tapping on the background of the chart card will clear any current selection.
+
+### 3. Value Display
+- **Tooltip Bubble**: When a day is selected, a small green bubble appears directly above the bar showing the exact count (e.g., "5").
+- **Dynamic Layout**: The chart height was slightly adjusted to ensure there's enough space for the value display to appear without clipping.
 
 ## Verification Results
 
 ### Build Status
-- The project builds successfully with the new confirmation logic.
+- The project builds successfully.
 
-### UI behavior
-1. User clicks the **Camera** or **Upload** button.
-2. Instead of navigating to "Analyzing Mango" immediately, a **Review Overlay** appears.
-3. If the user clicks **Retake**, the overlay disappears and the camera is active again.
-4. If the user clicks **Confirm**, the app proceeds to the processing screen.
+### Manual Verification
+- You can test this by tapping any bar in the "This Week" chart on your Dashboard. You'll see a small bubble pop up with the number of scans for that day!

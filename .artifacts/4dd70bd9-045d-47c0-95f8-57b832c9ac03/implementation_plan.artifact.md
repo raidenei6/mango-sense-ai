@@ -1,20 +1,24 @@
-# Implementation Plan: Scanner Image Confirmation
+# Implementation Plan: Dynamic Weekly Chart on Dashboard
 
-This plan details the addition of a confirmation step in the `ScannerScreen` before proceeding to image analysis.
+This plan outlines the steps to make the "This Week" chart on the Dashboard dynamic by calculating daily classification counts from the real data fetched from Firestore.
 
 ## Proposed Changes
 
-### [Scanner Screen](file:///C:/Users/Raiden Ei/AndroidStudioProjects/MangoSenseAI/app/src/main/java/com/example/mangosenseai/ui/screens/ScannerScreen.kt)
+### [Dashboard Screen](file:///C:/Users/Raiden Ei/AndroidStudioProjects/MangoSenseAI/app/src/main/java/com/example/mangosenseai/ui/screens/DashboardScreen.kt)
 
-#### [MODIFY] `ScannerScreen`
-- Add state to track the captured or uploaded image URI: `var capturedImageUri by remember { mutableStateOf<Uri?>(null) }`.
-- Update `galleryLauncher` to set `capturedImageUri` instead of calling `onCapture()` immediately.
-- Update the camera capture button click listener to set a mock URI (since actual image capture to a file isn't fully implemented yet) or just trigger the confirmation state. *Note: Since we are currently using a mock transition, I will simulate the capture by setting a flag or a dummy URI to show the confirmation UI.*
-- Implement a conditional overlay that displays when an image is "captured".
-- The overlay will include:
-    - The captured image preview.
-    - A "Retake" button to clear the state and return to the camera.
-    - A "Confirm" button to proceed by calling the `onCapture()` callback.
+#### [MODIFY] `ChartSection`
+- Update the component to accept a `List<Int>` representing the counts for Monday through Sunday.
+- Update the "total" label to display the sum of these counts.
+- Dynamically scale the bars based on the highest count in the week (to ensure they fit and look good).
+- Highlight the bar for the **current day** of the week using the primary brand color.
+
+#### [MODIFY] `DashboardScreen`
+- Add logic to process the `records: List<MangoRecord>` and extract the counts for each day of the **current week**.
+- The logic will:
+    1. Determine the start (Monday) and end (Sunday) of the current week.
+    2. Filter records within this range.
+    3. Count how many records exist for each day (Mon, Tue, Wed, Thu, Fri, Sat, Sun).
+- Pass these calculated counts to the `ChartSection`.
 
 ## Verification Plan
 
@@ -22,8 +26,7 @@ This plan details the addition of a confirmation step in the `ScannerScreen` bef
 - Build the project to ensure no compilation errors.
 
 ### Manual Verification
-- Open the Scanner screen.
-- Click the capture button. Verify that a confirmation UI appears instead of navigating immediately.
-- Click "Retake". Verify the UI returns to the live camera preview.
-- Click the capture button again, then "Confirm". Verify it navigates to the Processing screen.
-- Repeat the process using the "Upload" (Gallery) button.
+- **Empty State**: Verify the chart shows all zeros if there are no records for the current week.
+- **Dynamic Data**: Save a new classification and verify that the corresponding day's bar in the Dashboard chart increases.
+- **Current Day Highlighting**: Verify that today's bar is darker/highlighted compared to other days.
+- **Weekly Boundaries**: Verify that records from previous weeks do not appear in the "This Week" chart.
