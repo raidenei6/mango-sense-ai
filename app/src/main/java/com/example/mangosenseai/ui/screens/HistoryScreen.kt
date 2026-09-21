@@ -2,8 +2,10 @@ package com.example.mangosenseai.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.grid.GridItemSpan
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
+import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Search
@@ -16,16 +18,20 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.example.mangosenseai.models.MangoRecord
-import com.example.mangosenseai.ui.components.MangoRecordItem
+import com.example.mangosenseai.ui.components.MangoGridItem
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun HistoryScreen(records: List<MangoRecord>, onRecordClick: (MangoRecord) -> Unit) {
-    var searchQuery by remember { mutableStateOf("") }
+fun HistoryScreen(
+    records: List<MangoRecord>,
+    onRecordClick: (MangoRecord) -> Unit,
+    initialSearchQuery: String? = null
+) {
+    var searchQuery by remember { mutableStateOf(initialSearchQuery ?: "") }
     
-    Column(modifier = Modifier.fillMaxSize().background(Color(0xFFF5F8F5))) {
+    Column(modifier = Modifier.fillMaxSize().background(MaterialTheme.colorScheme.background)) {
         // Search Bar
-        Box(modifier = Modifier.fillMaxWidth().background(Color.White).padding(16.dp)) {
+        Box(modifier = Modifier.fillMaxWidth().background(MaterialTheme.colorScheme.surface).padding(16.dp)) {
             OutlinedTextField(
                 value = searchQuery,
                 onValueChange = { searchQuery = it },
@@ -34,30 +40,40 @@ fun HistoryScreen(records: List<MangoRecord>, onRecordClick: (MangoRecord) -> Un
                 leadingIcon = { Icon(Icons.Default.Search, contentDescription = null, tint = Color.Gray) },
                 shape = RoundedCornerShape(14.dp),
                 colors = TextFieldDefaults.colors(
-                    unfocusedContainerColor = Color(0xFFF5F8F5),
-                    focusedContainerColor = Color(0xFFF5F8F5),
+                    unfocusedContainerColor = MaterialTheme.colorScheme.background,
+                    focusedContainerColor = MaterialTheme.colorScheme.background,
                     unfocusedIndicatorColor = Color.Transparent,
                     focusedIndicatorColor = Color.Transparent,
-                    focusedTextColor = Color(0xFF1A1A1A),
-                    unfocusedTextColor = Color(0xFF1A1A1A)
+                    focusedTextColor = MaterialTheme.colorScheme.onSurface,
+                    unfocusedTextColor = MaterialTheme.colorScheme.onSurface
                 )
             )
         }
 
-        LazyColumn(
-            modifier = Modifier.fillMaxSize().padding(horizontal = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(10.dp),
-            contentPadding = PaddingValues(top = 16.dp, bottom = 100.dp)
-        ) {
-            item {
-                Text("${records.size} mangoes found", color = Color.Gray, fontSize = 13.sp)
-            }
-            items(records.filter { 
+        val filteredRecords = remember(searchQuery, records) {
+            records.filter { 
                 it.ripeness.label.contains(searchQuery, ignoreCase = true) || 
                 it.grade.label.contains(searchQuery, ignoreCase = true) ||
-                it.size.label.contains(searchQuery, ignoreCase = true)
-            }) { record ->
-                MangoRecordItem(record = record, onClick = { onRecordClick(record) })
+                it.size.label.contains(searchQuery, ignoreCase = true) ||
+                it.variety.contains(searchQuery, ignoreCase = true)
+            }
+        }
+
+        LazyVerticalGrid(
+            columns = GridCells.Fixed(2),
+            modifier = Modifier.fillMaxSize(),
+            horizontalArrangement = Arrangement.spacedBy(12.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp),
+            contentPadding = PaddingValues(16.dp)
+        ) {
+            item(span = { GridItemSpan(2) }) {
+                Text("${filteredRecords.size} mangoes found", color = Color.Gray, fontSize = 13.sp)
+            }
+            items(filteredRecords) { record ->
+                MangoGridItem(record = record, onClick = { onRecordClick(record) })
+            }
+            item(span = { GridItemSpan(2) }) {
+                Spacer(modifier = Modifier.height(84.dp))
             }
         }
     }

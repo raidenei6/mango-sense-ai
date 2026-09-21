@@ -1,24 +1,29 @@
-# Walkthrough: Interactive Weekly Chart
+# Walkthrough: Zoom Control Integration
 
-I have updated the **"This Week"** chart on the Dashboard to be interactive. You can now see the exact number of classifications for each day by tapping on the corresponding bar.
+I have successfully integrated professional zoom controls into the **Scanner Screen**, allowing you to switch between 1x and 2x zoom levels with a single tap.
 
 ## Changes Made
 
-### 1. Selection State
-- Added `selectedDayIndex` state to [DashboardScreen.kt](file:///C:/Users/Raiden Ei/AndroidStudioProjects/MangoSenseAI/app/src/main/java/com/example/mangosenseai/ui/screens/DashboardScreen.kt) to track which day is currently tapped.
+### 1. Zoom Logic Integration
+- **Camera Instance Management**: Updated the camera binding logic in [ScannerScreen.kt](file:///C:/Users/Raiden Ei/AndroidStudioProjects/MangoSenseAI/app/src/main/java/com/example/mangosenseai/ui/screens/ScannerScreen.kt) to capture and maintain a reference to the active `Camera` object.
+- **Reactive Zoom**: Implemented a `zoomRatio` state that automatically applies the selected zoom level to the camera hardware using `cameraControl.setZoomRatio()`.
+- **Default Value**: Ensured the camera initializes at the requested **1x default** zoom.
 
-### 2. Tap Interaction
-- **Daily Bars**: Each bar in the chart is now clickable. Tapping a bar selects it and displays its value. Tapping it again (or tapping elsewhere) deselects it.
-- **Card Background**: Tapping on the background of the chart card will clear any current selection.
-
-### 3. Value Display
-- **Tooltip Bubble**: When a day is selected, a small green bubble appears directly above the bar showing the exact count (e.g., "5").
-- **Dynamic Layout**: The chart height was slightly adjusted to ensure there's enough space for the value display to appear without clipping.
+### 2. Professional Zoom UI
+- **Zoom Selector Bar**: Added a sleek, semi-transparent toggle bar positioned directly above the capture controls for easy thumb access.
+- **Interactive Buttons**: Provided discrete **"1x"** and **"2x"** buttons that highlight the current selection using the brand's `MangoYellow` color.
+- **Modern Styling**: Applied rounded corners and professional typography to match the existing scanner design.
 
 ## Verification Results
 
 ### Build Status
-- The project builds successfully.
+- The project builds successfully with the new zoom state and UI logic.
 
-### Manual Verification
-- You can test this by tapping any bar in the "This Week" chart on your Dashboard. You'll see a small bubble pop up with the number of scans for that day!
+### Manual Verification (On Device)
+1. Open the **Scanner**.
+2. Observe the new zoom controls (**1x**, **2x**) above the green capture button.
+3. Tap **"2x"** to instantly zoom into the mango.
+4. Tap **"1x"** to return to the standard wide view.
+
+> [!TIP]
+> Using 2x zoom can be very helpful for getting a clear, high-detail shot of the mango skin, which improves the accuracy of the CNN classification model!

@@ -2,10 +2,12 @@ package com.example.mangosenseai.ui.screens
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -22,6 +24,7 @@ import androidx.compose.ui.unit.sp
 import com.example.mangosenseai.models.MangoRecord
 import com.example.mangosenseai.ui.components.MangoRecordItem
 import com.example.mangosenseai.ui.components.MangoStatCard
+import com.example.mangosenseai.ui.components.VarietyCollectionCard
 import com.example.mangosenseai.ui.theme.MangoGreenDark
 import com.example.mangosenseai.ui.theme.MangoGreenPrimary
 import com.example.mangosenseai.models.SampleData
@@ -30,15 +33,28 @@ import com.example.mangosenseai.ui.theme.MangoSenseAITheme
 import java.util.Calendar
 import java.util.Date
 
+data class DashboardStats(
+    val totalClassified: Int,
+    val todayScans: Int,
+    val avgConfidence: Float,
+    val avgTime: String,
+    val topVariety: String,
+    val topGrade: String
+)
+
 @Composable
 fun DashboardScreen(
     records: List<MangoRecord>,
     onScanClick: () -> Unit,
     onUploadClick: () -> Unit,
     onViewAllClick: () -> Unit,
-    onRecordClick: (MangoRecord) -> Unit
+    onRecordClick: (MangoRecord) -> Unit,
+    onVarietyClick: (String) -> Unit
 ) {
     val weeklyData = remember(records) { calculateWeeklyData(records) }
+    val stats = remember(records) { calculateDashboardStats(records) }
+    val varieties = remember(records) { records.groupBy { it.variety } }
+    
     val currentDayIndex = remember { 
         val cal = Calendar.getInstance()
         // Calendar.DAY_OF_WEEK: 1=Sun, 2=Mon... 7=Sat
@@ -50,18 +66,22 @@ fun DashboardScreen(
     LazyColumn(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF5F8F5))
+            .background(MaterialTheme.colorScheme.background)
     ) {
         item {
             HeaderSection(onScanClick, onUploadClick)
         }
 
         item {
-            StatsSection()
+            StatsSection(stats)
         }
 
         item {
             ChartSection(weeklyData, currentDayIndex)
+        }
+
+        item {
+            VarietiesSection(varieties, onVarietyClick)
         }
 
         item {
@@ -112,7 +132,7 @@ fun HeaderSection(onScanClick: () -> Unit, onUploadClick: () -> Unit) {
 }
 
 @Composable
-fun StatsSection() {
+fun StatsSection(stats: DashboardStats) {
     Column(modifier = Modifier.padding(20.dp)) {
         Text(
             text = "OVERVIEW",
@@ -122,12 +142,48 @@ fun StatsSection() {
             letterSpacing = 0.8.sp
         )
         Spacer(modifier = Modifier.height(12.dp))
-        Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            MangoStatCard("Total Classified", "248", Icons.Default.Eco, MangoGreenPrimary, Color(0xFFE8F5E9), Modifier.weight(1f))
-            MangoStatCard("Today's Scans", "12", Icons.Default.Camera, Color(0xFFFF9800), Color(0xFFFFF3E0), Modifier.weight(1f))
-            MangoStatCard("Avg. Conf.", "94.2%", Icons.Default.Timeline, Color(0xFF7B1FA2), Color(0xFFF3E5F5), Modifier.weight(1f))
+        
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MangoStatCard("Total Classified", stats.totalClassified.toString(), Icons.Default.Eco, MangoGreenPrimary, Color(0xFFE8F5E9), Modifier.weight(1f))
+                MangoStatCard("Today's Scans", stats.todayScans.toString(), Icons.Default.Camera, Color(0xFFFF9800), Color(0xFFFFF3E0), Modifier.weight(1f))
+                MangoStatCard("Avg. Conf.", "${String.format("%.1f", stats.avgConfidence)}%", Icons.Default.Timeline, Color(0xFF7B1FA2), Color(0xFFF3E5F5), Modifier.weight(1f))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                MangoStatCard("Avg. Time", stats.avgTime, Icons.Default.Schedule, Color(0xFF0288D1), Color(0xFFE1F5FE), Modifier.weight(1f))
+                MangoStatCard("Top Variety", stats.topVariety, Icons.Default.Inventory, Color(0xFFF57F17), Color(0xFFFFFDE7), Modifier.weight(1f))
+                MangoStatCard("Top Grade", stats.topGrade, Icons.Default.EmojiEvents, MangoGreenPrimary, Color(0xFFE8F5E9), Modifier.weight(1f))
+            }
         }
     }
+}
+
+private fun calculateDashboardStats(records: List<MangoRecord>): DashboardStats {
+    if (records.isEmpty()) return DashboardStats(0, 0, 0f, "0s", "-", "-")
+
+    val total = records.size
+    
+    val now = Calendar.getInstance()
+    val todayScans = records.count { record ->
+        val recordCal = Calendar.getInstance().apply { time = record.timestamp }
+        recordCal.get(Calendar.YEAR) == now.get(Calendar.YEAR) &&
+        recordCal.get(Calendar.DAY_OF_YEAR) == now.get(Calendar.DAY_OF_YEAR)
+    }
+    
+    val avgConf = records.map { it.confidence }.average().toFloat()
+    
+    val avgTimeSec = records.mapNotNull { 
+        it.apiTime.replace("s", "").toDoubleOrNull() 
+    }.average()
+    val formattedAvgTime = if (avgTimeSec.isNaN()) "0s" else "${String.format(java.util.Locale.US, "%.2f", avgTimeSec)}s"
+    
+    val topVariety = records.groupBy { it.variety }
+        .maxByOrNull { it.value.size }?.key ?: "-"
+        
+    val topGrade = records.groupBy { it.grade }
+        .maxByOrNull { it.value.size }?.key?.label ?: "-"
+
+    return DashboardStats(total, todayScans, avgConf, formattedAvgTime, topVariety, topGrade)
 }
 
 @Composable
@@ -143,7 +199,7 @@ fun ChartSection(data: List<Int>, currentDayIndex: Int) {
                 indication = null
             ) { selectedDayIndex = -1 }, // Clear selection when clicking card bg
         shape = RoundedCornerShape(20.dp),
-        colors = CardDefaults.cardColors(containerColor = Color.White),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface),
         elevation = CardDefaults.cardElevation(defaultElevation = 2.dp)
     ) {
         Column(modifier = Modifier.padding(16.dp)) {
@@ -152,7 +208,7 @@ fun ChartSection(data: List<Int>, currentDayIndex: Int) {
                     text = "This Week",
                     fontWeight = FontWeight.Bold,
                     fontSize = 15.sp,
-                    color = Color(0xFF1A1A1A)
+                    color = MaterialTheme.colorScheme.onSurface
                 )
                 Text(text = "${data.sum()} total", color = MangoGreenPrimary, fontWeight = FontWeight.Bold, fontSize = 11.sp)
             }
@@ -209,7 +265,7 @@ fun ChartSection(data: List<Int>, currentDayIndex: Int) {
                             // Professional floating tooltip
                             Card(
                                 shape = RoundedCornerShape(8.dp),
-                                colors = CardDefaults.cardColors(containerColor = Color(0xFF333333)),
+                                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.8f)),
                                 elevation = CardDefaults.cardElevation(defaultElevation = 6.dp),
                                 modifier = Modifier
                                     .padding(bottom = barHeight + 35.dp) // Float above the bar
@@ -217,7 +273,7 @@ fun ChartSection(data: List<Int>, currentDayIndex: Int) {
                             ) {
                                 Text(
                                     text = value.toString(),
-                                    color = Color.White,
+                                    color = MaterialTheme.colorScheme.surface,
                                     fontSize = 11.sp,
                                     fontWeight = FontWeight.ExtraBold,
                                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
@@ -268,6 +324,41 @@ private fun calculateWeeklyData(records: List<MangoRecord>): List<Int> {
 }
 
 @Composable
+fun VarietiesSection(
+    varieties: Map<String, List<MangoRecord>>,
+    onVarietyClick: (String) -> Unit
+) {
+    if (varieties.isEmpty()) return
+
+    Column(modifier = Modifier.padding(vertical = 20.dp)) {
+        Text(
+            text = "Varieties",
+            fontSize = 13.sp,
+            fontWeight = FontWeight.Bold,
+            color = Color.Gray,
+            letterSpacing = 0.8.sp,
+            modifier = Modifier.padding(horizontal = 20.dp)
+        )
+        Spacer(modifier = Modifier.height(12.dp))
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .horizontalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp),
+            horizontalArrangement = Arrangement.spacedBy(16.dp)
+        ) {
+            varieties.forEach { (variety, records) ->
+                VarietyCollectionCard(
+                    variety = variety,
+                    records = records,
+                    onClick = { onVarietyClick(variety) }
+                )
+            }
+        }
+    }
+}
+
+@Composable
 fun RecentSection(
     records: List<MangoRecord>,
     onViewAllClick: () -> Unit,
@@ -279,7 +370,7 @@ fun RecentSection(
                 text = "Recent Classifications",
                 fontWeight = FontWeight.Bold,
                 fontSize = 15.sp,
-                color = Color(0xFF1A1A1A)
+                color = MaterialTheme.colorScheme.onSurface
             )
             TextButton(onClick = onViewAllClick) {
                 Text(text = "View all", color = MangoGreenPrimary, fontSize = 13.sp, fontWeight = FontWeight.Bold)
@@ -298,13 +389,14 @@ fun RecentSection(
 @Preview(showBackground = true)
 @Composable
 fun DashboardScreenPreview() {
-    MangoSenseAITheme {
+    MangoSenseAITheme(darkTheme = false) {
         DashboardScreen(
             records = SampleData.records,
             onScanClick = {},
             onUploadClick = {},
             onViewAllClick = {},
-            onRecordClick = {}
+            onRecordClick = {},
+            onVarietyClick = {}
         )
     }
 }

@@ -16,3 +16,23 @@ data class UploadData(
     val height: Int,
     val format: String
 )
+
+data class ClassifyResponse(
+    val success: Boolean,
+    val message: String,
+    val data: ClassifyData?
+)
+
+data class ClassifyData(
+    val top: String?,
+    val confidence: Float?,
+    val predictions: List<Prediction>?
+)
+
+data class Prediction(
+    @SerializedName("class")
+    val className: String?,
+    @SerializedName("class_id")
+    val classId: Int?,
+    val confidence: Float
+)

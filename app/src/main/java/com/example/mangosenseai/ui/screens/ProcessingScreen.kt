@@ -1,5 +1,7 @@
 package com.example.mangosenseai.ui.screens
 
+import android.net.Uri
+import android.widget.Toast
 import androidx.compose.animation.core.*
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
@@ -16,27 +18,52 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.example.mangosenseai.data.MangoRepository
+import com.example.mangosenseai.models.MangoRecord
 import com.example.mangosenseai.ui.theme.MangoGreenPrimary
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 
 @Composable
-fun ProcessingScreen(onDone: () -> Unit) {
+fun ProcessingScreen(
+    imageUri: Uri,
+    onDone: (MangoRecord) -> Unit,
+    onError: () -> Unit
+) {
+    val context = LocalContext.current
+    val repository = remember { MangoRepository(context) }
     var progress by remember { mutableStateOf(0f) }
     var currentStep by remember { mutableStateOf(0) }
     
     val steps = listOf("Uploading Image", "Sending to API", "Running CNN Model", "Receiving Prediction", "Processing Complete")
 
     LaunchedEffect(Unit) {
-        for (i in 0..100 step 2) {
-            progress = i / 100f
-            currentStep = (progress * 4).toInt()
-            delay(50)
+        // Animation for visual progress
+        val animationJob = launch {
+            for (i in 0..90 step 1) {
+                progress = i / 100f
+                currentStep = (progress * 4).toInt()
+                delay(100)
+            }
         }
-        delay(500)
-        onDone()
+
+        val result = repository.classifyImage(imageUri)
+        
+        animationJob.cancel()
+        
+        result.onSuccess { record ->
+            progress = 1f
+            currentStep = 4
+            delay(500)
+            onDone(record)
+        }.onFailure {
+            Toast.makeText(context, "Classification failed: ${it.message}", Toast.LENGTH_LONG).show()
+            onError()
+        }
     }
 
     Column(

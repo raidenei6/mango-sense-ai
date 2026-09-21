@@ -25,6 +25,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.mangosenseai.data.MangoRepository
 import com.example.mangosenseai.models.MangoRecord
+import com.example.mangosenseai.ui.theme.MangoGreenLight
 import com.example.mangosenseai.ui.theme.MangoGreenPrimary
 import com.example.mangosenseai.ui.theme.MangoYellow
 import kotlinx.coroutines.launch
@@ -45,7 +46,7 @@ fun ResultScreen(
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF5F8F5))
+            .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
     ) {
         // Image Section
@@ -68,6 +69,7 @@ fun ResultScreen(
                 modifier = Modifier.align(Alignment.BottomStart).padding(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
+                Badge(record.variety, MangoYellow)
                 Badge(record.ripeness.label, Color(record.ripeness.color))
                 Badge(record.grade.label, Color(record.grade.color))
                 Badge(record.size.label, Color(0xFF607D8B))
@@ -79,7 +81,7 @@ fun ResultScreen(
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White)
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
             ) {
                 Row(modifier = Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                     Box(modifier = Modifier.size(80.dp), contentAlignment = Alignment.Center) {
@@ -88,7 +90,7 @@ fun ResultScreen(
                             modifier = Modifier.fillMaxSize(),
                             color = MangoGreenPrimary,
                             strokeWidth = 7.dp,
-                            trackColor = Color(0xFFE8F5E9)
+                            trackColor = MangoGreenLight
                         )
                         Text(
                             text = "${record.confidence.toInt()}%",
@@ -103,8 +105,29 @@ fun ResultScreen(
                             text = "${record.confidence}%",
                             fontWeight = FontWeight.ExtraBold,
                             fontSize = 22.sp,
-                            color = Color(0xFF1A1A1A)
+                            color = MaterialTheme.colorScheme.onSurface
                         )
+                    }
+                }
+            }
+
+            // Dimensions Card
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Text(
+                        text = "Dimensions",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 14.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(14.dp))
+                    Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                        DimensionItem("Length", "${record.lengthCm} cm", Modifier.weight(1f))
+                        DimensionItem("Width", "${record.widthCm} cm", Modifier.weight(1f))
                     }
                 }
             }
@@ -145,11 +168,27 @@ fun ResultScreen(
                     onClick = { },
                     modifier = Modifier.weight(1f).height(54.dp),
                     shape = RoundedCornerShape(16.dp),
-                    border = ButtonDefaults.outlinedButtonBorder.copy(brush = Brush.verticalGradient(listOf(Color.LightGray, Color.LightGray)))
+                    border = ButtonDefaults.outlinedButtonBorder.copy(
+                        brush = Brush.verticalGradient(
+                            listOf(
+                                MaterialTheme.colorScheme.outline,
+                                MaterialTheme.colorScheme.outline
+                            )
+                        )
+                    )
                 ) {
-                    Icon(Icons.Default.Share, contentDescription = null, modifier = Modifier.size(16.dp), tint = Color.Black)
+                    Icon(
+                        Icons.Default.Share,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp),
+                        tint = MaterialTheme.colorScheme.onSurface
+                    )
                     Spacer(modifier = Modifier.width(6.dp))
-                    Text("Share", color = Color.Black, fontWeight = FontWeight.SemiBold)
+                    Text(
+                        text = "Share",
+                        color = MaterialTheme.colorScheme.onSurface,
+                        fontWeight = FontWeight.SemiBold
+                    )
                 }
             }
             
@@ -169,8 +208,46 @@ fun ResultScreen(
 
 @Composable
 fun Badge(text: String, color: Color) {
+    val contentColor = if (color == MangoYellow) Color.Black else Color.White
     Surface(color = color, shape = CircleShape) {
-        Text(text, color = Color.White, fontSize = 12.sp, fontWeight = FontWeight.Bold, modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp))
+        Text(
+            text = text,
+            color = contentColor,
+            fontSize = 12.sp,
+            fontWeight = FontWeight.Bold,
+            modifier = Modifier.padding(horizontal = 12.dp, vertical = 4.dp)
+        )
+    }
+}
+
+@Composable
+fun DimensionItem(label: String, value: String, modifier: Modifier = Modifier) {
+    Column(
+        modifier = modifier
+            .background(
+                MaterialTheme.colorScheme.onSurface.copy(alpha = 0.05f),
+                RoundedCornerShape(12.dp)
+            )
+            .padding(12.dp)
+    ) {
+        Icon(
+            Icons.Default.Straighten,
+            contentDescription = null,
+            tint = Color(0xFFFF9800),
+            modifier = Modifier.size(14.dp)
+        )
+        Spacer(modifier = Modifier.height(4.dp))
+        Text(
+            text = value,
+            fontWeight = FontWeight.Bold,
+            fontSize = 16.sp,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Text(
+            text = label,
+            color = Color.Gray,
+            fontSize = 10.sp
+        )
     }
 }
 

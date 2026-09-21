@@ -1,24 +1,31 @@
-# Implementation Plan: Dynamic Weekly Chart on Dashboard
+# Implementation Plan: Add Zoom Control to Scanner
 
-This plan outlines the steps to make the "This Week" chart on the Dashboard dynamic by calculating daily classification counts from the real data fetched from Firestore.
+This plan details the addition of zoom controls to the `ScannerScreen`, allowing users to adjust the camera zoom level with a default of 1x.
+
+## User Review Required
+
+> [!IMPORTANT]
+> - **Zoom Options**: I will provide discrete zoom buttons (e.g., 1x, 2x) above the capture button for a professional camera feel.
+> - **Default Value**: The camera will default to 1x zoom when opened.
 
 ## Proposed Changes
 
-### [Dashboard Screen](file:///C:/Users/Raiden Ei/AndroidStudioProjects/MangoSenseAI/app/src/main/java/com/example/mangosenseai/ui/screens/DashboardScreen.kt)
+### [Scanner Screen](file:///C:/Users/Raiden Ei/AndroidStudioProjects/MangoSenseAI/app/src/main/java/com/example/mangosenseai/ui/screens/ScannerScreen.kt)
 
-#### [MODIFY] `ChartSection`
-- Update the component to accept a `List<Int>` representing the counts for Monday through Sunday.
-- Update the "total" label to display the sum of these counts.
-- Dynamically scale the bars based on the highest count in the week (to ensure they fit and look good).
-- Highlight the bar for the **current day** of the week using the primary brand color.
+#### [MODIFY] `ScannerScreen`
+- Add `var zoomRatio by remember { mutableStateOf(1f) }` to track the current zoom level.
+- Add `var camera: Camera? by remember { mutableStateOf(null) }` to keep a reference to the bound camera instance.
+- Update the camera binding `LaunchedEffect` to:
+    - Store the `Camera` instance returned by `bindToLifecycle`.
+    - Apply the current `zoomRatio` immediately after binding.
+- Add a new `LaunchedEffect(zoomRatio)` to update the camera's zoom whenever the state changes.
+- Implement a `ZoomSelector` UI component:
+    - Positioned horizontally above the bottom control bar.
+    - Features clickable labels/buttons for common zoom levels (e.g., "1x", "2x").
+    - Highlight the currently selected zoom level.
 
-#### [MODIFY] `DashboardScreen`
-- Add logic to process the `records: List<MangoRecord>` and extract the counts for each day of the **current week**.
-- The logic will:
-    1. Determine the start (Monday) and end (Sunday) of the current week.
-    2. Filter records within this range.
-    3. Count how many records exist for each day (Mon, Tue, Wed, Thu, Fri, Sat, Sun).
-- Pass these calculated counts to the `ChartSection`.
+#### [NEW] `ZoomSelector` Component
+- A styled row of buttons that allows switching between `1f` (1x) and `2f` (2x) zoom.
 
 ## Verification Plan
 
@@ -26,7 +33,7 @@ This plan outlines the steps to make the "This Week" chart on the Dashboard dyna
 - Build the project to ensure no compilation errors.
 
 ### Manual Verification
-- **Empty State**: Verify the chart shows all zeros if there are no records for the current week.
-- **Dynamic Data**: Save a new classification and verify that the corresponding day's bar in the Dashboard chart increases.
-- **Current Day Highlighting**: Verify that today's bar is darker/highlighted compared to other days.
-- **Weekly Boundaries**: Verify that records from previous weeks do not appear in the "This Week" chart.
+- **Default Zoom**: Open the scanner and verify it starts at 1x.
+- **Toggle Zoom**: Click the "2x" button. Verify the camera preview zooms in.
+- **Reset Zoom**: Click the "1x" button. Verify it returns to the standard view.
+- **Persistence**: Ensure zoom is correctly applied even after toggling the flash or flipping the camera.

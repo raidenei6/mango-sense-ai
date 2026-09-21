@@ -24,47 +24,27 @@ import com.example.mangosenseai.ui.theme.MangoGreenPrimary
 import com.example.mangosenseai.ui.theme.MangoYellow
 
 @Composable
-fun SettingsScreen() {
-    var darkMode by remember { mutableStateOf(false) }
-    var apiUrl by remember { mutableStateOf("https://api.mangosense.local/v1") }
-
+fun SettingsScreen(
+    isDarkTheme: Boolean,
+    onDarkThemeChange: (Boolean) -> Unit
+) {
     Column(
         modifier = Modifier
             .fillMaxSize()
-            .background(Color(0xFFF5F8F5))
+            .background(MaterialTheme.colorScheme.background)
             .verticalScroll(rememberScrollState())
     ) {
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            // API Config
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(16.dp),
-                colors = CardDefaults.cardColors(containerColor = Color.White)
-            ) {
-                Column(modifier = Modifier.padding(16.dp)) {
-                    Text("Backend URL", color = MangoGreenPrimary, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-                    Spacer(modifier = Modifier.height(8.dp))
-                    OutlinedTextField(
-                        value = apiUrl,
-                        onValueChange = { apiUrl = it },
-                        modifier = Modifier.fillMaxWidth(),
-                        textStyle = LocalTextStyle.current.copy(fontSize = 12.sp, fontWeight = FontWeight.Medium),
-                        shape = RoundedCornerShape(12.dp),
-                        colors = TextFieldDefaults.colors(
-                            unfocusedContainerColor = Color(0xFFF9FBF9),
-                            focusedContainerColor = Color(0xFFF9FBF9),
-                            unfocusedIndicatorColor = Color(0xFFE8F5E9),
-                            focusedIndicatorColor = MangoGreenPrimary,
-                            focusedTextColor = Color(0xFF1A1A1A),
-                            unfocusedTextColor = Color(0xFF1A1A1A)
-                        )
-                    )
-                }
-            }
-
             SettingsSection("Preferences") {
                 SettingsItem(Icons.Default.DarkMode, "Dark Mode") {
-                    Switch(checked = darkMode, onCheckedChange = { darkMode = it }, colors = SwitchDefaults.colors(checkedThumbColor = Color.White, checkedTrackColor = MangoGreenPrimary))
+                    Switch(
+                        checked = isDarkTheme,
+                        onCheckedChange = onDarkThemeChange,
+                        colors = SwitchDefaults.colors(
+                            checkedThumbColor = Color.White,
+                            checkedTrackColor = MangoGreenPrimary
+                        )
+                    )
                 }
             }
 
@@ -86,7 +66,7 @@ fun SettingsSection(title: String, content: @Composable ColumnScope.() -> Unit) 
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(16.dp),
-            colors = CardDefaults.cardColors(containerColor = Color.White)
+            colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
         ) {
             Column(content = content)
         }

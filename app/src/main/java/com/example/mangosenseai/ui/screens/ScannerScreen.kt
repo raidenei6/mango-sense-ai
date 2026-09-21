@@ -30,6 +30,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLifecycleOwner
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.viewinterop.AndroidView
@@ -71,9 +72,11 @@ fun ScannerScreen(onCapture: (Uri) -> Unit) {
     )
 
     var flashOn by remember { mutableStateOf(false) }
+    var zoomRatio by remember { mutableFloatStateOf(1f) }
     var cameraSelector by remember { mutableStateOf(CameraSelector.DEFAULT_BACK_CAMERA) }
     val cameraProviderFuture = remember { ProcessCameraProvider.getInstance(context) }
     var imageCapture: ImageCapture? by remember { mutableStateOf(null) }
+    var camera: Camera? by remember { mutableStateOf(null) }
 
     // Surface provider holder
     var previewView: PreviewView? by remember { mutableStateOf(null) }
@@ -94,17 +97,24 @@ fun ScannerScreen(onCapture: (Uri) -> Unit) {
             imageCapture = capture
 
             try {
-                val camera = cameraProvider.bindToLifecycle(
+                val boundCamera = cameraProvider.bindToLifecycle(
                     lifecycleOwner,
                     cameraSelector,
                     preview,
                     capture
                 )
-                camera.cameraControl.enableTorch(flashOn)
+                camera = boundCamera
+                boundCamera.cameraControl.enableTorch(flashOn)
+                boundCamera.cameraControl.setZoomRatio(zoomRatio)
             } catch (e: Exception) {
                 Log.e("ScannerScreen", "Use case binding failed", e)
             }
         }
+    }
+
+    // Update zoom when state changes
+    LaunchedEffect(zoomRatio) {
+        camera?.cameraControl?.setZoomRatio(zoomRatio)
     }
 
     fun takePhoto() {
@@ -166,6 +176,9 @@ fun ScannerScreen(onCapture: (Uri) -> Unit) {
                 // Viewfinder Corners
                 ViewfinderCorners(modifier = Modifier.fillMaxSize(), color = MangoYellow)
                 
+                // Center Cross
+                ViewfinderCross(modifier = Modifier.align(Alignment.Center), color = MangoYellow)
+                
                 // Scan Line
                 Box(
                     modifier = Modifier
@@ -213,28 +226,65 @@ fun ScannerScreen(onCapture: (Uri) -> Unit) {
         }
 
         // Bottom Controls
-        Row(
-            modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth().background(Color(0xFF111111))
-                .padding(horizontal = 32.dp, vertical = 24.dp),
-            horizontalArrangement = Arrangement.SpaceBetween,
-            verticalAlignment = Alignment.CenterVertically
+        Column(
+            modifier = Modifier
+                .align(Alignment.BottomCenter)
+                .fillMaxWidth()
+                .background(Color(0xFF111111))
+                .padding(bottom = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Box(modifier = Modifier.size(52.dp).clip(RoundedCornerShape(14.dp))) {
-                AsyncImage(model = "https://images.unsplash.com/photo-1553279768-865429fa0078?w=100", contentDescription = null, contentScale = ContentScale.Crop)
-            }
-            IconButton(
-                onClick = {
-                    takePhoto()
-                },
-                modifier = Modifier.size(72.dp).background(Brush.linearGradient(listOf(MangoGreenPrimary, Color(0xFF66BB6A))), CircleShape)
+            // Zoom Selector
+            Row(
+                modifier = Modifier
+                    .padding(vertical = 12.dp)
+                    .padding(horizontal = 4.dp, vertical = 4.dp),
+                horizontalArrangement = Arrangement.spacedBy(16.dp)
             ) {
-                Icon(Icons.Default.Camera, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
+                listOf(1f, 2f).forEach { ratio ->
+                    val isSelected = zoomRatio == ratio
+                    Surface(
+                        onClick = { zoomRatio = ratio },
+                        shape = CircleShape,
+                        color = if (isSelected) MangoYellow else Color.Transparent,
+                        contentColor = if (isSelected) Color.Black else Color.White,
+                        modifier = Modifier.size(36.dp)
+                    ) {
+                        Box(contentAlignment = Alignment.Center) {
+                            Text(
+                                text = "${ratio.toInt()}x",
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    }
+                }
             }
-            IconButton(
-                onClick = { galleryLauncher.launch("image/*") },
-                modifier = Modifier.size(52.dp).background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(14.dp))
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 32.dp),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
             ) {
-                Icon(Icons.Default.Upload, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+                Box(modifier = Modifier.size(52.dp).clip(RoundedCornerShape(14.dp))) {
+                    AsyncImage(model = "https://images.unsplash.com/photo-1553279768-865429fa0078?w=100", contentDescription = null, contentScale = ContentScale.Crop)
+                }
+                IconButton(
+                    onClick = {
+                        takePhoto()
+                    },
+                    modifier = Modifier.size(72.dp).background(Brush.linearGradient(listOf(MangoGreenPrimary, Color(0xFF66BB6A))), CircleShape)
+                ) {
+                    Icon(Icons.Default.Camera, contentDescription = null, tint = Color.White, modifier = Modifier.size(28.dp))
+                }
+                IconButton(
+                    onClick = { galleryLauncher.launch("image/*") },
+                    modifier = Modifier.size(52.dp).background(Color.White.copy(alpha = 0.1f), RoundedCornerShape(14.dp))
+                ) {
+                    Icon(Icons.Default.Upload, contentDescription = null, tint = Color.White, modifier = Modifier.size(22.dp))
+                }
             }
         }
 
@@ -287,6 +337,33 @@ fun ScannerScreen(onCapture: (Uri) -> Unit) {
                 }
             }
         }
+    }
+}
+
+@Composable
+fun ViewfinderCross(modifier: Modifier = Modifier, color: Color) {
+    val thickness = 2.dp
+    val length = 20.dp
+    
+    Box(
+        modifier = modifier
+            .size(length),
+        contentAlignment = Alignment.Center
+    ) {
+        // Horizontal line
+        Box(
+            modifier = Modifier
+                .width(length)
+                .height(thickness)
+                .background(color, RoundedCornerShape(thickness / 2))
+        )
+        // Vertical line
+        Box(
+            modifier = Modifier
+                .width(thickness)
+                .height(length)
+                .background(color, RoundedCornerShape(thickness / 2))
+        )
     }
 }
 

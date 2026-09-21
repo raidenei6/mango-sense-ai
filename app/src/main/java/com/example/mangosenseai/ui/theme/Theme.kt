@@ -35,7 +35,7 @@ private val LightColorScheme = lightColorScheme(
 
 @Composable
 fun MangoSenseAITheme(
-    darkTheme: Boolean = isSystemInDarkTheme(),
+    darkTheme: Boolean,
     // Disable dynamic color by default to maintain brand consistency
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit

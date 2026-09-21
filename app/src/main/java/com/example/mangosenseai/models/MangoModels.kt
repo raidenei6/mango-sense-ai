@@ -41,6 +41,9 @@ data class MangoRecord(
     val ripeness: Ripeness,
     val grade: Grade,
     val size: Size,
+    val variety: String,
+    val lengthCm: String,
+    val widthCm: String,
     val confidence: Float,
     val width: String,
     val height: String,
@@ -65,18 +68,21 @@ object SampleData {
     val records = listOf(
         MangoRecord(
             id = "1", image = MANGO_IMAGES[0], ripeness = Ripeness.Ripe, grade = Grade.GradeA, size = Size.Large,
+            variety = "Carabao", lengthCm = "12.5", widthCm = "8.2",
             confidence = 96.42f, width = "9.2 cm", height = "8.7 cm", area = "63.4 cm²", diameter = "8.95 cm",
             predictionTime = "1.23s", apiTime = "0.87s", modelVersion = "v2.4.1",
             timestamp = Date(System.currentTimeMillis() - 1000 * 60 * 15)
         ),
         MangoRecord(
             id = "2", image = MANGO_IMAGES[1], ripeness = Ripeness.PartiallyRipe, grade = Grade.GradeB, size = Size.Medium,
+            variety = "Carabao", lengthCm = "10.8", widthCm = "7.5",
             confidence = 88.15f, width = "8.1 cm", height = "7.5 cm", area = "48.2 cm²", diameter = "7.8 cm",
             predictionTime = "1.05s", apiTime = "0.72s", modelVersion = "v2.4.1",
             timestamp = Date(System.currentTimeMillis() - 1000 * 60 * 60 * 2)
         ),
         MangoRecord(
             id = "3", image = MANGO_IMAGES[2], ripeness = Ripeness.Ripe, grade = Grade.GradeA, size = Size.ExtraLarge,
+            variety = "Indian", lengthCm = "14.2", widthCm = "9.5",
             confidence = 94.78f, width = "11.3 cm", height = "10.6 cm", area = "94.8 cm²", diameter = "10.95 cm",
             predictionTime = "1.31s", apiTime = "0.91s", modelVersion = "v2.4.1",
             timestamp = Date(System.currentTimeMillis() - 1000 * 60 * 60 * 5)

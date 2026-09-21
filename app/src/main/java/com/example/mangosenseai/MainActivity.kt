@@ -22,21 +22,34 @@ import com.example.mangosenseai.ui.components.MangoBottomNav
 import com.example.mangosenseai.ui.components.MangoTopAppBar
 import com.example.mangosenseai.ui.screens.*
 import com.example.mangosenseai.ui.theme.MangoSenseAITheme
+import androidx.compose.foundation.isSystemInDarkTheme
 
 class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
         setContent {
-            MangoSenseAITheme {
-                MangoApp()
+            var isDarkTheme by remember { mutableStateOf(false) }
+            val systemDark = isSystemInDarkTheme()
+            
+            // Initializing with system theme if it hasn't been set manually
+            // (Simpler for now, would usually use DataStore for persistence)
+            
+            MangoSenseAITheme(darkTheme = isDarkTheme) {
+                MangoApp(
+                    isDarkTheme = isDarkTheme,
+                    onToggleDarkTheme = { isDarkTheme = it }
+                )
             }
         }
     }
 }
 
 @Composable
-fun MangoApp() {
+fun MangoApp(
+    isDarkTheme: Boolean,
+    onToggleDarkTheme: (Boolean) -> Unit
+) {
     val context = LocalContext.current
     val repository = remember { MangoRepository(context) }
     val navController = rememberNavController()
@@ -46,6 +59,8 @@ fun MangoApp() {
     val records = remember { mutableStateListOf<MangoRecord>() }
     var selectedRecord by remember { mutableStateOf<MangoRecord?>(null) }
     var capturedUri by remember { mutableStateOf<Uri?>(null) }
+    var classificationResult by remember { mutableStateOf<MangoRecord?>(null) }
+    var historyFilter by remember { mutableStateOf<String?>(null) }
 
     LaunchedEffect(Unit) {
         repository.getRecords().collect { fetchedRecords ->
@@ -58,7 +73,6 @@ fun MangoApp() {
     val showTopBar = currentRoute in listOf("history", "analytics", "settings")
 
     Scaffold(
-        containerColor = Color.White,
         topBar = {
             if (showTopBar) {
                 val title = when (currentRoute) {
@@ -76,6 +90,7 @@ fun MangoApp() {
                     activeScreen = currentRoute,
                     onNavClick = { route ->
                         navController.navigate(route) {
+                            historyFilter = null // Clear filter when using bottom nav
                             popUpTo(navController.graph.startDestinationId) { saveState = true }
                             launchSingleTop = true
                             restoreState = true
@@ -101,10 +116,17 @@ fun MangoApp() {
                     records = records,
                     onScanClick = { navController.navigate("scanner") },
                     onUploadClick = { navController.navigate("scanner") },
-                    onViewAllClick = { navController.navigate("history") },
+                    onViewAllClick = {
+                        historyFilter = null
+                        navController.navigate("history")
+                    },
                     onRecordClick = { record ->
                         selectedRecord = record
                         navController.navigate("detail")
+                    },
+                    onVarietyClick = { variety ->
+                        historyFilter = variety
+                        navController.navigate("history")
                     }
                 )
             }
@@ -115,32 +137,59 @@ fun MangoApp() {
                 })
             }
             composable("processing") {
-                ProcessingScreen(onDone = {
-                    navController.navigate("result") {
-                        popUpTo("scanner") { inclusive = false }
-                    }
-                })
+                capturedUri?.let { uri ->
+                    ProcessingScreen(
+                        imageUri = uri,
+                        onDone = { result ->
+                            classificationResult = result
+                            navController.navigate("result") {
+                                popUpTo("scanner") { inclusive = false }
+                            }
+                        },
+                        onError = {
+                            navController.popBackStack()
+                        }
+                    )
+                }
             }
             composable("result") {
-                ResultScreen(
-                    record = SampleData.records[0], // Mock result
-                    imageUri = capturedUri,
-                    onSave = { navController.navigate("dashboard") { popUpTo("dashboard") { inclusive = true } } },
-                    onScanAgain = { navController.navigate("scanner") { popUpTo("scanner") { inclusive = true } } },
-                    onBack = { navController.popBackStack() }
-                )
+                classificationResult?.let { result ->
+                    ResultScreen(
+                        record = result,
+                        imageUri = capturedUri,
+                        onSave = { 
+                            classificationResult = null
+                            navController.navigate("dashboard") { popUpTo("dashboard") { inclusive = true } } 
+                        },
+                        onScanAgain = { 
+                            classificationResult = null
+                            navController.navigate("scanner") { popUpTo("scanner") { inclusive = true } } 
+                        },
+                        onBack = { 
+                            classificationResult = null
+                            navController.popBackStack() 
+                        }
+                    )
+                }
             }
             composable("history") {
-                HistoryScreen(records = records, onRecordClick = { record ->
-                    selectedRecord = record
-                    navController.navigate("detail")
-                })
+                HistoryScreen(
+                    records = records,
+                    onRecordClick = { record ->
+                        selectedRecord = record
+                        navController.navigate("detail")
+                    },
+                    initialSearchQuery = historyFilter
+                )
             }
             composable("analytics") {
-                AnalyticsScreen()
+                AnalyticsScreen(records = records)
             }
             composable("settings") {
-                SettingsScreen()
+                SettingsScreen(
+                    isDarkTheme = isDarkTheme,
+                    onDarkThemeChange = onToggleDarkTheme
+                )
             }
             composable("detail") {
                 selectedRecord?.let { record ->

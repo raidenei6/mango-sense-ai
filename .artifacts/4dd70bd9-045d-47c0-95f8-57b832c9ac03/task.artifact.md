@@ -1,7 +1,8 @@
-# Tasks: Dynamic Weekly Chart on Dashboard
-
-- [ ] Modify `ChartSection` to accept data
-- [ ] Implement weekly data calculation in `DashboardScreen`
-- [ ] Add `java.util.Calendar` logic for date filtering
-- [ ] Update UI to highlight the current day
-- [ ] Verify functionality with real data
+- [x] Implement Zoom Logic in `ScannerScreen.kt`
+    - [x] Add `zoomRatio` and `camera` state
+    - [x] Update Camera binding to capture `Camera` instance
+    - [x] Apply zoom when `zoomRatio` changes
+- [x] Implement Zoom UI
+    - [x] Create `ZoomSelector` component
+    - [x] Position selector above capture controls
+- [x] Verify functionality
