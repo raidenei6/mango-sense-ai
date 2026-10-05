@@ -24,15 +24,38 @@ data class ClassifyResponse(
 )
 
 data class ClassifyData(
-    val top: String?,
-    val confidence: Float?,
-    val predictions: List<Prediction>?
-)
+    @SerializedName("is_mango")
+    val isMango: Boolean? = null,
 
-data class Prediction(
-    @SerializedName("class")
-    val className: String?,
-    @SerializedName("class_id")
-    val classId: Int?,
-    val confidence: Float
+    @SerializedName("mango_confidence")
+    val mangoConfidence: Float? = null,
+
+    @SerializedName("non_mango_confidence")
+    val nonMangoConfidence: Float? = null,
+
+    val variety: String = "",
+
+    @SerializedName("variety_confidence")
+    val varietyConfidence: Float = 0f,
+
+    val ripeness: String = "",
+
+    @SerializedName("ripeness_confidence")
+    val ripenessConfidence: Float = 0f,
+
+    val grade: String = "",
+
+    @SerializedName("grade_confidence")
+    val gradeConfidence: Float = 0f,
+
+    val size: String = "",
+
+    @SerializedName("size_confidence")
+    val sizeConfidence: Float = 0f,
+
+    @SerializedName("length_cm")
+    val lengthCm: Float = 0f,
+
+    @SerializedName("width_cm")
+    val widthCm: Float = 0f
 )

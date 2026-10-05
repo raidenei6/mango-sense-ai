@@ -22,6 +22,6 @@ dependencyResolutionManagement {
     }
 }
 
-rootProject.name = "MangoSense AI"
+rootProject.name = "Mangoriqsa"
 include(":app")
  

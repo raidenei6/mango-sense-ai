@@ -1,5 +1,6 @@
 package com.example.mangosenseai
 
+import android.content.Context
 import android.net.Uri
 import android.os.Bundle
 import androidx.activity.ComponentActivity
@@ -28,17 +29,28 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
+
+        val prefs = getSharedPreferences("app_prefs", Context.MODE_PRIVATE)
+
         setContent {
-            var isDarkTheme by remember { mutableStateOf(false) }
             val systemDark = isSystemInDarkTheme()
-            
-            // Initializing with system theme if it hasn't been set manually
-            // (Simpler for now, would usually use DataStore for persistence)
-            
+            var isDarkTheme by remember {
+                mutableStateOf(
+                    if (prefs.contains("is_dark_theme")) {
+                        prefs.getBoolean("is_dark_theme", false)
+                    } else {
+                        systemDark
+                    }
+                )
+            }
+
             MangoSenseAITheme(darkTheme = isDarkTheme) {
                 MangoApp(
                     isDarkTheme = isDarkTheme,
-                    onToggleDarkTheme = { isDarkTheme = it }
+                    onToggleDarkTheme = { newValue ->
+                        isDarkTheme = newValue
+                        prefs.edit().putBoolean("is_dark_theme", newValue).apply()
+                    }
                 )
             }
         }
@@ -147,6 +159,9 @@ fun MangoApp(
                             }
                         },
                         onError = {
+                            navController.popBackStack()
+                        },
+                        onCancel = {
                             navController.popBackStack()
                         }
                     )

@@ -66,7 +66,7 @@ fun SplashScreen(onDone: () -> Unit) {
             }
             Spacer(modifier = Modifier.height(20.dp))
             Text(
-                text = "MangoSense AI",
+                text = "Mangoriqsa",
                 color = Color.White,
                 fontSize = 28.sp,
                 fontWeight = FontWeight.ExtraBold,

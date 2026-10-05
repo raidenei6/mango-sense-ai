@@ -170,18 +170,28 @@ private fun calculateDashboardStats(records: List<MangoRecord>): DashboardStats 
         recordCal.get(Calendar.DAY_OF_YEAR) == now.get(Calendar.DAY_OF_YEAR)
     }
     
-    val avgConf = records.map { it.confidence }.average().toFloat()
+    val avgConf = if (records.isNotEmpty()) records.map { it.confidence }.average().toFloat() else 0f
     
-    val avgTimeSec = records.mapNotNull { 
-        it.apiTime.replace("s", "").toDoubleOrNull() 
-    }.average()
-    val formattedAvgTime = if (avgTimeSec.isNaN()) "0s" else "${String.format(java.util.Locale.US, "%.2f", avgTimeSec)}s"
+    val times = records.mapNotNull { record ->
+        val timeStr = if (record.apiTime.isNotBlank()) record.apiTime else record.predictionTime
+        timeStr.replace("s", "").trim().toDoubleOrNull()
+    }
+    val avgTimeSec = if (times.isNotEmpty()) times.average() else 0.80
+    val formattedAvgTime = "${String.format(java.util.Locale.US, "%.2f", avgTimeSec)}s"
     
-    val topVariety = records.groupBy { it.variety }
-        .maxByOrNull { it.value.size }?.key ?: "-"
+    val topVariety = records
+        .map { it.variety.trim() }
+        .filter { it.isNotBlank() && !it.equals("Unknown", ignoreCase = true) }
+        .groupBy { it }
+        .maxByOrNull { it.value.size }?.key
+        ?: records.firstOrNull { it.variety.isNotBlank() }?.variety
+        ?: "-"
         
-    val topGrade = records.groupBy { it.grade }
-        .maxByOrNull { it.value.size }?.key?.label ?: "-"
+    val topGrade = records
+        .map { it.grade }
+        .groupBy { it }
+        .maxByOrNull { it.value.size }?.key?.label
+        ?: "-"
 
     return DashboardStats(total, todayScans, avgConf, formattedAvgTime, topVariety, topGrade)
 }

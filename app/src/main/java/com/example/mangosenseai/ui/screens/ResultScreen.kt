@@ -14,7 +14,6 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
@@ -25,7 +24,7 @@ import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.example.mangosenseai.data.MangoRepository
 import com.example.mangosenseai.models.MangoRecord
-import com.example.mangosenseai.ui.theme.MangoGreenLight
+import com.example.mangosenseai.ui.theme.MangoGreenDark
 import com.example.mangosenseai.ui.theme.MangoGreenPrimary
 import com.example.mangosenseai.ui.theme.MangoYellow
 import kotlinx.coroutines.launch
@@ -77,41 +76,7 @@ fun ResultScreen(
         }
 
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(14.dp)) {
-            // Confidence Card
-            Card(
-                modifier = Modifier.fillMaxWidth(),
-                shape = RoundedCornerShape(20.dp),
-                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
-            ) {
-                Row(modifier = Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(modifier = Modifier.size(80.dp), contentAlignment = Alignment.Center) {
-                        CircularProgressIndicator(
-                            progress = { record.confidence / 100f },
-                            modifier = Modifier.fillMaxSize(),
-                            color = MangoGreenPrimary,
-                            strokeWidth = 7.dp,
-                            trackColor = MangoGreenLight
-                        )
-                        Text(
-                            text = "${record.confidence.toInt()}%",
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MangoGreenPrimary
-                        )
-                    }
-                    Spacer(modifier = Modifier.width(20.dp))
-                    Column {
-                        Text("CNN Confidence", color = Color.Gray, fontSize = 13.sp)
-                        Text(
-                            text = "${record.confidence}%",
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = 22.sp,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                    }
-                }
-            }
-
-            // Dimensions Card
+            // Model Confidence Breakdown Card
             Card(
                 modifier = Modifier.fillMaxWidth(),
                 shape = RoundedCornerShape(20.dp),
@@ -119,19 +84,51 @@ fun ResultScreen(
             ) {
                 Column(modifier = Modifier.padding(18.dp)) {
                     Text(
-                        text = "Dimensions",
+                        text = "CNN Model Confidence",
                         fontWeight = FontWeight.Bold,
-                        fontSize = 14.sp,
+                        fontSize = 15.sp,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Spacer(modifier = Modifier.height(12.dp))
+                    
+                    val varConfPct = String.format(java.util.Locale.US, "%.1f%%", record.varietyConfidence * 100f)
+                    val ripeConfPct = String.format(java.util.Locale.US, "%.1f%%", record.ripenessConfidence * 100f)
+                    val gradeConfPct = String.format(java.util.Locale.US, "%.1f%%", record.gradeConfidence * 100f)
+                    val sizeConfPct = String.format(java.util.Locale.US, "%.1f%%", record.sizeConfidence * 100f)
+
+                    ConfidenceRow("Variety", record.variety, varConfPct, MangoYellow)
+                    Spacer(modifier = Modifier.height(8.dp))
+                    ConfidenceRow("Ripeness", record.ripeness.label, ripeConfPct, Color(record.ripeness.color))
+                    Spacer(modifier = Modifier.height(8.dp))
+                    ConfidenceRow("Quality Grade", record.grade.label, gradeConfPct, Color(record.grade.color))
+                    Spacer(modifier = Modifier.height(8.dp))
+                    ConfidenceRow("Size", record.size.label, sizeConfPct, Color(0xFF607D8B))
+                }
+            }
+
+            // Dimensions Card
+            val displayLength = record.lengthCm.replace(" cm", "").ifBlank { "--" }
+            val displayWidth = record.widthCm.replace(" cm", "").ifBlank { "--" }
+
+            Card(
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(20.dp),
+                colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surface)
+            ) {
+                Column(modifier = Modifier.padding(18.dp)) {
+                    Text(
+                        text = "Estimated Dimensions",
+                        fontWeight = FontWeight.Bold,
+                        fontSize = 15.sp,
                         color = MaterialTheme.colorScheme.onSurface
                     )
                     Spacer(modifier = Modifier.height(14.dp))
                     Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                        DimensionItem("Length", "${record.lengthCm} cm", Modifier.weight(1f))
-                        DimensionItem("Width", "${record.widthCm} cm", Modifier.weight(1f))
+                        DimensionItem("Length", if (displayLength != "--") "$displayLength cm" else "--", Modifier.weight(1f))
+                        DimensionItem("Width", if (displayWidth != "--") "$displayWidth cm" else "--", Modifier.weight(1f))
                     }
                 }
             }
-
 
             // Actions
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -207,6 +204,32 @@ fun ResultScreen(
 }
 
 @Composable
+fun ConfidenceRow(category: String, label: String, percentage: String, accentColor: Color) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .background(MaterialTheme.colorScheme.onSurface.copy(alpha = 0.03f), RoundedCornerShape(12.dp))
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
+    ) {
+        Column {
+            Text(category, fontSize = 11.sp, color = Color.Gray)
+            Text(label, fontSize = 14.sp, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onSurface)
+        }
+        Surface(color = accentColor.copy(alpha = 0.15f), shape = CircleShape) {
+            Text(
+                text = percentage,
+                fontWeight = FontWeight.ExtraBold,
+                fontSize = 13.sp,
+                color = if (accentColor == MangoYellow) MangoGreenDark else accentColor,
+                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+            )
+        }
+    }
+}
+
+@Composable
 fun Badge(text: String, color: Color) {
     val contentColor = if (color == MangoYellow) Color.Black else Color.White
     Surface(color = color, shape = CircleShape) {
@@ -250,4 +273,3 @@ fun DimensionItem(label: String, value: String, modifier: Modifier = Modifier) {
         )
     }
 }
-

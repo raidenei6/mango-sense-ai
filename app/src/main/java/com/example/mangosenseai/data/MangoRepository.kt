@@ -20,6 +20,8 @@ import java.io.File
 import java.io.FileOutputStream
 import java.util.*
 
+class NonMangoException(message: String = "No mango detected.") : Exception(message)
+
 class MangoRepository(private val context: Context) {
     private val apiService = ApiService.create()
     private val firestore = FirebaseFirestore.getInstance()
@@ -35,6 +37,12 @@ class MangoRepository(private val context: Context) {
 
                 val records = snapshot?.documents?.mapNotNull { doc ->
                     try {
+                        val varietyConf = (doc.get("variety_confidence") as? Number)?.toFloat() ?: 0f
+                        val ripenessConf = (doc.get("ripeness_confidence") as? Number)?.toFloat() ?: 0f
+                        val gradeConf = (doc.get("grade_confidence") as? Number)?.toFloat() ?: 0f
+                        val sizeConf = (doc.get("size_confidence") as? Number)?.toFloat() ?: 0f
+                        val storedConf = (doc.get("confidence") as? Number)?.toFloat() ?: (varietyConf * 100f)
+
                         MangoRecord(
                             id = doc.id,
                             image = doc.getString("imageUrl") ?: "",
@@ -44,14 +52,18 @@ class MangoRepository(private val context: Context) {
                             variety = doc.getString("variety") ?: "",
                             lengthCm = doc.getString("length_cm") ?: "",
                             widthCm = doc.getString("width_cm") ?: "",
-                            confidence = (doc.get("confidence") as? Number)?.toFloat() ?: 0f,
+                            confidence = storedConf,
+                            varietyConfidence = varietyConf,
+                            ripenessConfidence = ripenessConf,
+                            gradeConfidence = gradeConf,
+                            sizeConfidence = sizeConf,
                             width = "",
                             height = "",
                             area = "",
                             diameter = "",
-                            predictionTime = "",
-                            apiTime = "",
-                            modelVersion = "",
+                            predictionTime = doc.getString("prediction_time") ?: "0.5s",
+                            apiTime = doc.getString("api_time") ?: "0.3s",
+                            modelVersion = "v2.4.1",
                             timestamp = doc.getDate("timestamp") ?: Date()
                         )
                     } catch (e: Exception) {
@@ -72,31 +84,33 @@ class MangoRepository(private val context: Context) {
             
             val response = apiService.classifyImage(body)
             
-            if (response.success && response.data != null) {
+            if (response.success && response.data != null && response.data.isMango != false) {
                 val data = response.data
-                val topLabel = data.top ?: ""
-                val confidence = (data.confidence ?: 0f) * 100f
+                val ripeness = Ripeness.fromLabel(data.ripeness)
+                val grade = Grade.fromLabel(data.grade)
+                val size = Size.fromLabel(data.size)
                 
-                val ripeness = when {
-                    topLabel.contains("unripe", ignoreCase = true) -> Ripeness.Unripe
-                    topLabel.contains("partially", ignoreCase = true) -> Ripeness.PartiallyRipe
-                    topLabel.contains("overripe", ignoreCase = true) -> Ripeness.Overripe
-                    else -> Ripeness.Ripe
-                }
+                val lengthFormatted = String.format(Locale.US, "%.1f", data.lengthCm)
+                val widthFormatted = String.format(Locale.US, "%.1f", data.widthCm)
+                val overallConfidence = data.varietyConfidence * 100f
 
                 Result.success(
                     MangoRecord(
                         id = UUID.randomUUID().toString(),
                         image = uri.toString(),
                         ripeness = ripeness,
-                        grade = Grade.GradeA,
-                        size = Size.Medium,
-                        variety = "Unknown",
-                        lengthCm = "--",
-                        widthCm = "--",
-                        confidence = confidence,
-                        width = "",
-                        height = "",
+                        grade = grade,
+                        size = size,
+                        variety = data.variety,
+                        lengthCm = lengthFormatted,
+                        widthCm = widthFormatted,
+                        confidence = overallConfidence,
+                        varietyConfidence = data.varietyConfidence,
+                        ripenessConfidence = data.ripenessConfidence,
+                        gradeConfidence = data.gradeConfidence,
+                        sizeConfidence = data.sizeConfidence,
+                        width = "$widthFormatted cm",
+                        height = "$lengthFormatted cm",
                         area = "",
                         diameter = "",
                         predictionTime = "0.5s",
@@ -105,12 +119,22 @@ class MangoRepository(private val context: Context) {
                         timestamp = Date()
                     )
                 )
+            } else if (response.data?.isMango == false || response.message.contains("No mango", ignoreCase = true)) {
+                val msg = if (response.message.isNotBlank()) response.message else "No mango detected. Please capture a mango and try again."
+                Result.failure(NonMangoException(msg))
             } else {
                 Result.failure(Exception(response.message))
             }
         } catch (e: Exception) {
             Log.e("MangoRepository", "Error in classifyImage", e)
-            Result.failure(e)
+            val friendlyError = when {
+                e is NonMangoException -> e
+                e is com.google.gson.stream.MalformedJsonException || e.message?.contains("JsonReader") == true -> {
+                    Exception("Server returned non-JSON response (HTML). Please check Vercel Deployment Protection settings.")
+                }
+                else -> e
+            }
+            Result.failure(friendlyError)
         }
     }
 
@@ -131,12 +155,18 @@ class MangoRepository(private val context: Context) {
                 val recordData = hashMapOf(
                     "imageUrl" to imageUrl,
                     "ripeness" to record.ripeness.label,
+                    "ripeness_confidence" to record.ripenessConfidence,
                     "grade" to record.grade.label,
+                    "grade_confidence" to record.gradeConfidence,
                     "size" to record.size.label,
+                    "size_confidence" to record.sizeConfidence,
                     "variety" to record.variety,
+                    "variety_confidence" to record.varietyConfidence,
                     "length_cm" to record.lengthCm,
                     "width_cm" to record.widthCm,
                     "confidence" to record.confidence,
+                    "api_time" to record.apiTime,
+                    "prediction_time" to record.predictionTime,
                     "timestamp" to record.timestamp
                 )
                 

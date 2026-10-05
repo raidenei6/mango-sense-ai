@@ -62,7 +62,7 @@ fun LandingScreen(onContinue: () -> Unit) {
                 }
                 Spacer(modifier = Modifier.height(20.dp))
                 Text(
-                    text = "MangoSense\nAI",
+                    text = "Mangoriqsa",
                     color = Color.White,
                     fontSize = 32.sp,
                     fontWeight = FontWeight.ExtraBold,

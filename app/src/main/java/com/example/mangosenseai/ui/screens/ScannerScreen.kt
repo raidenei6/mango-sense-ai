@@ -157,8 +157,9 @@ fun ScannerScreen(onCapture: (Uri) -> Unit) {
         if (hasCameraPermission) {
             AndroidView(
                 factory = { ctx ->
-                    PreviewView(ctx).also {
-                        previewView = it
+                    PreviewView(ctx).apply {
+                        scaleType = PreviewView.ScaleType.FIT_CENTER
+                        previewView = this
                     }
                 },
                 modifier = Modifier.fillMaxSize()
