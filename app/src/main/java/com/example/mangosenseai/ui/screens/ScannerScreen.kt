@@ -40,7 +40,10 @@ import com.example.mangosenseai.ui.theme.MangoGreenPrimary
 import com.example.mangosenseai.ui.theme.MangoYellow
 
 @Composable
-fun ScannerScreen(onCapture: (Uri) -> Unit) {
+fun ScannerScreen(
+    onCapture: (Uri) -> Unit,
+    onBack: (() -> Unit)? = null
+) {
     val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
     var capturedImageUri by remember { mutableStateOf<Uri?>(null) }
@@ -194,14 +197,28 @@ fun ScannerScreen(onCapture: (Uri) -> Unit) {
 
         // Top Controls
         Row(
-            modifier = Modifier.fillMaxWidth().padding(16.dp),
-            horizontalArrangement = Arrangement.SpaceBetween
+            modifier = Modifier
+                .fillMaxWidth()
+                .statusBarsPadding()
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            IconButton(
-                onClick = { flashOn = !flashOn },
-                modifier = Modifier.size(40.dp).background(if (flashOn) MangoYellow else Color.Black.copy(alpha = 0.5f), CircleShape)
-            ) {
-                Icon(if (flashOn) Icons.Default.FlashOn else Icons.Default.FlashOff, contentDescription = null, tint = if (flashOn) Color.Black else Color.White)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                if (onBack != null) {
+                    IconButton(
+                        onClick = onBack,
+                        modifier = Modifier.size(40.dp).background(Color.Black.copy(alpha = 0.5f), CircleShape)
+                    ) {
+                        Icon(Icons.Default.ChevronLeft, contentDescription = "Back", tint = Color.White)
+                    }
+                }
+                IconButton(
+                    onClick = { flashOn = !flashOn },
+                    modifier = Modifier.size(40.dp).background(if (flashOn) MangoYellow else Color.Black.copy(alpha = 0.5f), CircleShape)
+                ) {
+                    Icon(if (flashOn) Icons.Default.FlashOn else Icons.Default.FlashOff, contentDescription = null, tint = if (flashOn) Color.Black else Color.White)
+                }
             }
             IconButton(
                 onClick = { 

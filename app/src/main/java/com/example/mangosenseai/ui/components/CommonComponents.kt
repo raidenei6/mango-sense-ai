@@ -24,89 +24,230 @@ import coil.compose.AsyncImage
 import com.example.mangosenseai.models.Grade
 import com.example.mangosenseai.models.MangoRecord
 import com.example.mangosenseai.models.Ripeness
+import com.example.mangosenseai.ui.theme.MangoGreenDark
 import com.example.mangosenseai.ui.theme.MangoGreenLight
 import com.example.mangosenseai.ui.theme.MangoGreenPrimary
 import com.example.mangosenseai.ui.theme.MangoYellow
 import java.util.Date
+
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Outline
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.LayoutDirection
+
+class BottomBarCradleShape : Shape {
+    override fun createOutline(
+        size: androidx.compose.ui.geometry.Size,
+        layoutDirection: LayoutDirection,
+        density: Density
+    ): Outline {
+        val cradleRadius = with(density) { 38.dp.toPx() }
+        val cradleDepth = with(density) { 26.dp.toPx() }
+        val centerX = size.width / 2f
+
+        val path = Path().apply {
+            moveTo(0f, 0f)
+            lineTo(centerX - cradleRadius - 12f, 0f)
+            
+            // Smooth cradle curve down
+            cubicTo(
+                centerX - cradleRadius + 4f, 0f,
+                centerX - cradleRadius / 2f, cradleDepth,
+                centerX, cradleDepth
+            )
+            // Smooth cradle curve up
+            cubicTo(
+                centerX + cradleRadius / 2f, cradleDepth,
+                centerX + cradleRadius - 4f, 0f,
+                centerX + cradleRadius + 12f, 0f
+            )
+            
+            lineTo(size.width, 0f)
+            lineTo(size.width, size.height)
+            lineTo(0f, size.height)
+            close()
+        }
+        return Outline.Generic(path)
+    }
+}
 
 @Composable
 fun MangoBottomNav(
     activeScreen: String,
     onNavClick: (String) -> Unit
 ) {
-    val items = listOf(
+    val sideItems = listOf(
         Triple("dashboard", Icons.Outlined.Dashboard, "Dashboard"),
-        Triple("scanner", Icons.Outlined.QrCodeScanner, "Scanner"),
-        Triple("history", Icons.Outlined.History, "History"),
         Triple("analytics", Icons.Outlined.BarChart, "Analytics"),
+        Triple("history", Icons.Outlined.History, "History"),
         Triple("settings", Icons.Outlined.Settings, "Settings")
     )
 
-    NavigationBar(
-        containerColor = MaterialTheme.colorScheme.surface,
-        tonalElevation = 8.dp,
-        modifier = Modifier.height(80.dp)
+    val isScannerActive = activeScreen == "scanner"
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(88.dp),
+        contentAlignment = Alignment.BottomCenter
     ) {
-        items.forEach { (route, icon, label) ->
-            val isActive = activeScreen == route
-            NavigationBarItem(
-                selected = isActive,
-                onClick = { onNavClick(route) },
-                icon = {
-                    Icon(
-                        imageVector = icon,
-                        contentDescription = label,
-                        tint = if (isActive) MangoGreenPrimary else Color.Gray
+        // Bottom Bar Surface with Cradle Shape
+        Surface(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(68.dp),
+            shape = BottomBarCradleShape(),
+            color = MaterialTheme.colorScheme.surface,
+            tonalElevation = 8.dp,
+            shadowElevation = 8.dp
+        ) {
+            Row(
+                modifier = Modifier.fillMaxSize(),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                // Left 2 items
+                sideItems.take(2).forEach { (route, icon, label) ->
+                    val isActive = activeScreen == route
+                    NavItemView(
+                        route = route,
+                        icon = icon,
+                        label = label,
+                        isActive = isActive,
+                        onNavClick = onNavClick,
+                        modifier = Modifier.weight(1f)
                     )
-                },
-                label = {
-                    Text(
-                        text = label,
-                        fontSize = 10.sp,
-                        fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
-                        color = if (isActive) MangoGreenPrimary else Color.Gray
+                }
+
+                // Center Spacer for Cradle Cutout
+                Spacer(modifier = Modifier.width(72.dp))
+
+                // Right 2 items
+                sideItems.drop(2).forEach { (route, icon, label) ->
+                    val isActive = activeScreen == route
+                    NavItemView(
+                        route = route,
+                        icon = icon,
+                        label = label,
+                        isActive = isActive,
+                        onNavClick = onNavClick,
+                        modifier = Modifier.weight(1f)
                     )
-                },
-                colors = NavigationBarItemDefaults.colors(
-                    indicatorColor = MangoGreenLight
+                }
+            }
+        }
+
+        // Floating Center Scanner FAB Button
+        Box(
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .padding(top = 2.dp)
+                .size(56.dp)
+                .shadow(10.dp, CircleShape)
+                .clip(CircleShape)
+                .background(
+                    if (isScannerActive) {
+                        Brush.linearGradient(listOf(MangoGreenPrimary, Color(0xFF388E3C)))
+                    } else {
+                        Brush.linearGradient(listOf(MangoGreenPrimary, Color(0xFF66BB6A)))
+                    }
                 )
+                .clickable { onNavClick("scanner") },
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.CameraAlt,
+                contentDescription = "Scanner",
+                tint = Color.White,
+                modifier = Modifier.size(26.dp)
             )
         }
     }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun NavItemView(
+    route: String,
+    icon: ImageVector,
+    label: String,
+    isActive: Boolean,
+    onNavClick: (String) -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Column(
+        modifier = modifier
+            .fillMaxHeight()
+            .clickable { onNavClick(route) },
+        horizontalAlignment = Alignment.CenterHorizontally,
+        verticalArrangement = Arrangement.Center
+    ) {
+        Icon(
+            imageVector = icon,
+            contentDescription = label,
+            tint = if (isActive) MangoGreenPrimary else Color.Gray,
+            modifier = Modifier.size(22.dp)
+        )
+        Spacer(modifier = Modifier.height(2.dp))
+        Text(
+            text = label,
+            fontSize = 10.sp,
+            fontWeight = if (isActive) FontWeight.Bold else FontWeight.Normal,
+            color = if (isActive) MangoGreenPrimary else Color.Gray
+        )
+    }
+}
+
 @Composable
 fun MangoTopAppBar(
     title: String,
     onBackClick: (() -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {}
 ) {
-    CenterAlignedTopAppBar(
-        title = {
-            Text(
-                text = title,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 20.sp,
-                color = MaterialTheme.colorScheme.onSurface
-            )
-        },
-        navigationIcon = {
-            if (onBackClick != null) {
-                IconButton(onClick = onBackClick) {
-                    Icon(
-                        Icons.Default.ChevronLeft,
-                        contentDescription = "Back",
-                        tint = MaterialTheme.colorScheme.onSurface
+    Surface(
+        modifier = Modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp),
+        color = Color.Transparent
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(
+                    Brush.linearGradient(listOf(MangoGreenDark, MangoGreenPrimary)),
+                    RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
+                )
+                .statusBarsPadding()
+                .padding(horizontal = 20.dp, vertical = 18.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween
+            ) {
+                Row(verticalAlignment = Alignment.CenterVertically) {
+                    if (onBackClick != null) {
+                        IconButton(onClick = onBackClick) {
+                            Icon(
+                                Icons.Default.ChevronLeft,
+                                contentDescription = "Back",
+                                tint = Color.White
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(4.dp))
+                    }
+                    Text(
+                        text = title,
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 22.sp,
+                        color = Color.White
                     )
                 }
+                Row {
+                    actions()
+                }
             }
-        },
-        actions = actions,
-        colors = TopAppBarDefaults.centerAlignedTopAppBarColors(
-            containerColor = MaterialTheme.colorScheme.surface
-        )
-    )
+        }
+    }
 }
 
 @Composable

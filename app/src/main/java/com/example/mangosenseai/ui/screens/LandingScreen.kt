@@ -43,11 +43,12 @@ fun LandingScreen(onContinue: () -> Unit) {
                         listOf(MangoGreenDark, MangoGreenPrimary)
                     )
                 )
+                .statusBarsPadding()
                 .padding(bottom = 48.dp)
         ) {
             Column(
                 modifier = Modifier
-                    .padding(top = 36.dp, start = 28.dp, end = 28.dp)
+                    .padding(top = 20.dp, start = 28.dp, end = 28.dp)
                     .fillMaxWidth(),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
@@ -104,7 +105,7 @@ fun LandingScreen(onContinue: () -> Unit) {
             verticalArrangement = Arrangement.spacedBy(14.dp)
         ) {
             FeatureItem(Icons.Default.Scanner, "Instant Scanning", "Capture or upload mango images in seconds")
-            FeatureItem(Icons.Default.Analytics, "CNN Analysis", "Deep learning model with 96%+ accuracy")
+            FeatureItem(Icons.Default.Analytics, "CNN Analysis", "Deep learning model")
             FeatureItem(Icons.Default.EmojiEvents, "Grade & Size", "Full quality grading and size estimation")
         }
 
@@ -133,7 +134,7 @@ fun LandingScreen(onContinue: () -> Unit) {
             }
             Spacer(modifier = Modifier.height(16.dp))
             Text(
-                text = "Thesis Research Project · AgriLab Philippines\nPowered by CNN · Python REST API",
+                text = "Thesis Research Project · Python FastAPI",
                 color = Color.Gray,
                 fontSize = 11.sp,
                 textAlign = TextAlign.Center,

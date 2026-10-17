@@ -43,7 +43,8 @@ fun SplashScreen(onDone: () -> Unit) {
                 Brush.verticalGradient(
                     listOf(MangoGreenDark, MangoGreenPrimary, Color(0xFF388E3C))
                 )
-            ),
+            )
+            .statusBarsPadding(),
         contentAlignment = Alignment.Center
     ) {
         Column(

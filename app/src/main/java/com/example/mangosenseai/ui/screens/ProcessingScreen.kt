@@ -8,6 +8,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ChevronLeft
 import androidx.compose.material.icons.filled.Circle
 import androidx.compose.material.icons.filled.Eco
 import androidx.compose.material3.*
@@ -27,10 +28,12 @@ import com.example.mangosenseai.models.MangoRecord
 import com.example.mangosenseai.ui.theme.MangoGreenPrimary
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import java.util.Locale
 
 sealed interface ProcessingDialogState {
     object None : ProcessingDialogState
     object NonMango : ProcessingDialogState
+    object ConfirmCancel : ProcessingDialogState
     data class Error(val title: String, val message: String) : ProcessingDialogState
 }
 
@@ -43,30 +46,37 @@ fun ProcessingScreen(
 ) {
     val context = LocalContext.current
     val repository = remember { MangoRepository(context) }
-    var progress by remember { mutableStateOf(0f) }
-    var currentStep by remember { mutableStateOf(0) }
+    var elapsedTimeMs by remember { mutableLongStateOf(0L) }
+    var isProcessingFinished by remember { mutableStateOf(false) }
+    var currentStep by remember { mutableIntStateOf(0) }
     var dialogState by remember { mutableStateOf<ProcessingDialogState>(ProcessingDialogState.None) }
     
     val steps = listOf("Uploading Image", "Sending to API", "Running CNN Model", "Receiving Prediction", "Processing Complete")
 
-    LaunchedEffect(Unit) {
-        // Animation for visual progress
-        val animationJob = launch {
-            for (i in 0..90 step 1) {
-                progress = i / 100f
-                currentStep = (progress * 4).toInt()
-                delay(100)
+    // Live real-time stopwatch ticker
+    LaunchedEffect(isProcessingFinished) {
+        if (!isProcessingFinished) {
+            val startMs = System.currentTimeMillis()
+            while (!isProcessingFinished) {
+                elapsedTimeMs = System.currentTimeMillis() - startMs
+                currentStep = when {
+                    elapsedTimeMs < 400 -> 0
+                    elapsedTimeMs < 800 -> 1
+                    elapsedTimeMs < 1600 -> 2
+                    else -> 3
+                }
+                delay(30)
             }
         }
+    }
 
+    LaunchedEffect(Unit) {
         val result = repository.classifyImage(imageUri)
-        
-        animationJob.cancel()
+        isProcessingFinished = true
         
         result.onSuccess { record ->
-            progress = 1f
             currentStep = 4
-            delay(500)
+            delay(300)
             onDone(record)
         }.onFailure { exception ->
             if (exception is NonMangoException || exception.message?.contains("No mango", ignoreCase = true) == true) {
@@ -90,7 +100,6 @@ fun ProcessingScreen(
         ) {
             Box(contentAlignment = Alignment.Center) {
                 CircularProgressIndicator(
-                    progress = { progress },
                     modifier = Modifier.size(140.dp),
                     color = MangoGreenPrimary,
                     strokeWidth = 8.dp,
@@ -98,13 +107,22 @@ fun ProcessingScreen(
                 )
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Icon(Icons.Default.Eco, contentDescription = null, tint = MangoGreenPrimary, modifier = Modifier.size(28.dp))
-                    Text("${(progress * 100).toInt()}%", fontWeight = FontWeight.ExtraBold, fontSize = 22.sp)
+                    Text(
+                        text = String.format(Locale.US, "%.2fs", elapsedTimeMs / 1000.0),
+                        fontWeight = FontWeight.ExtraBold,
+                        fontSize = 22.sp
+                    )
                 }
             }
             
             Spacer(modifier = Modifier.height(32.dp))
             Text("Analyzing Mango", fontWeight = FontWeight.Bold, fontSize = 20.sp)
-            Text("CNN Model v2.4.1 · Est. 1.2s", color = Color.Gray, fontSize = 13.sp)
+            Text(
+                text = "Live Execution Time · ${String.format(Locale.US, "%.2fs", elapsedTimeMs / 1000.0)}",
+                color = Color.Gray,
+                fontSize = 13.sp,
+                fontWeight = FontWeight.SemiBold
+            )
             
             Spacer(modifier = Modifier.height(32.dp))
             Column(modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -148,8 +166,72 @@ fun ProcessingScreen(
             }
         }
 
+        // Top Back Button
+        IconButton(
+            onClick = {
+                dialogState = ProcessingDialogState.ConfirmCancel
+            },
+            modifier = Modifier
+                .align(Alignment.TopStart)
+                .padding(16.dp)
+                .size(40.dp)
+                .background(Color.White.copy(alpha = 0.8f), CircleShape)
+        ) {
+            Icon(
+                imageVector = Icons.Default.ChevronLeft,
+                contentDescription = "Cancel Processing",
+                tint = Color.Black
+            )
+        }
+
         // Dialogs
         when (val state = dialogState) {
+            is ProcessingDialogState.ConfirmCancel -> {
+                AlertDialog(
+                    onDismissRequest = {
+                        dialogState = ProcessingDialogState.None
+                    },
+                    title = {
+                        Text(
+                            text = "Cancel Processing?",
+                            fontWeight = FontWeight.Bold,
+                            fontSize = 18.sp,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    },
+                    text = {
+                        Text(
+                            text = "Are you sure you want to cancel analyzing this image?",
+                            fontSize = 14.sp,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
+                    },
+                    confirmButton = {
+                        Button(
+                            onClick = {
+                                dialogState = ProcessingDialogState.None
+                                onCancel?.invoke() ?: onError()
+                            },
+                            colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("Yes, Cancel", fontWeight = FontWeight.Bold)
+                        }
+                    },
+                    dismissButton = {
+                        OutlinedButton(
+                            onClick = {
+                                dialogState = ProcessingDialogState.None
+                            },
+                            shape = RoundedCornerShape(12.dp)
+                        ) {
+                            Text("Continue", fontWeight = FontWeight.SemiBold)
+                        }
+                    },
+                    shape = RoundedCornerShape(20.dp),
+                    containerColor = MaterialTheme.colorScheme.surface
+                )
+            }
             is ProcessingDialogState.NonMango -> {
                 AlertDialog(
                     onDismissRequest = {

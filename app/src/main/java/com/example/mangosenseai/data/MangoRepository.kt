@@ -82,7 +82,11 @@ class MangoRepository(private val context: Context) {
             val requestFile = file.asRequestBody("image/jpeg".toMediaTypeOrNull())
             val body = MultipartBody.Part.createFormData("file", file.name, requestFile)
             
+            val startTimeMs = System.currentTimeMillis()
             val response = apiService.classifyImage(body)
+            val endTimeMs = System.currentTimeMillis()
+            val elapsedSec = (endTimeMs - startTimeMs) / 1000.0
+            val formattedTime = String.format(Locale.US, "%.2fs", elapsedSec)
             
             if (response.success && response.data != null && response.data.isMango != false) {
                 val data = response.data
@@ -113,8 +117,8 @@ class MangoRepository(private val context: Context) {
                         height = "$lengthFormatted cm",
                         area = "",
                         diameter = "",
-                        predictionTime = "0.5s",
-                        apiTime = "0.3s",
+                        predictionTime = formattedTime,
+                        apiTime = formattedTime,
                         modelVersion = "v2.4.1",
                         timestamp = Date()
                     )

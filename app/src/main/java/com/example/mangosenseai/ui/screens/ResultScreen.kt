@@ -3,6 +3,7 @@ package com.example.mangosenseai.ui.screens
 import android.net.Uri
 import android.widget.Toast
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -21,6 +22,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.window.Dialog
+import androidx.compose.ui.window.DialogProperties
 import coil.compose.AsyncImage
 import com.example.mangosenseai.data.MangoRepository
 import com.example.mangosenseai.models.MangoRecord
@@ -41,6 +44,7 @@ fun ResultScreen(
     val scope = rememberCoroutineScope()
     val repository = remember { MangoRepository(context) }
     var isSaving by remember { mutableStateOf(false) }
+    var showFullScreenImage by remember { mutableStateOf(false) }
 
     Column(
         modifier = Modifier
@@ -49,10 +53,15 @@ fun ResultScreen(
             .verticalScroll(rememberScrollState())
     ) {
         // Image Section
-        Box(modifier = Modifier.fillMaxWidth().height(220.dp)) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(220.dp)
+                .clickable { showFullScreenImage = true }
+        ) {
             AsyncImage(
                 model = imageUri ?: record.image,
-                contentDescription = null,
+                contentDescription = "Tap to view full image",
                 modifier = Modifier.fillMaxSize(),
                 contentScale = ContentScale.Crop
             )
@@ -61,11 +70,40 @@ fun ResultScreen(
                     .fillMaxSize()
                     .background(Brush.verticalGradient(listOf(Color.Transparent, Color.Black.copy(alpha = 0.6f))))
             )
-            IconButton(onClick = onBack, modifier = Modifier.padding(16.dp).size(36.dp).background(Color.Black.copy(alpha = 0.4f), CircleShape)) {
+            IconButton(
+                onClick = onBack,
+                modifier = Modifier
+                    .padding(16.dp)
+                    .size(36.dp)
+                    .background(Color.Black.copy(alpha = 0.4f), CircleShape)
+            ) {
                 Icon(Icons.Default.ChevronLeft, contentDescription = null, tint = Color.White)
             }
+
+            // Fullscreen Expand Icon Badge
+            Surface(
+                onClick = { showFullScreenImage = true },
+                shape = CircleShape,
+                color = Color.Black.copy(alpha = 0.5f),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(16.dp)
+                    .size(36.dp)
+            ) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        Icons.Default.Fullscreen,
+                        contentDescription = "View Full Image",
+                        tint = Color.White,
+                        modifier = Modifier.size(20.dp)
+                    )
+                }
+            }
+
             Row(
-                modifier = Modifier.align(Alignment.BottomStart).padding(16.dp),
+                modifier = Modifier
+                    .align(Alignment.BottomStart)
+                    .padding(16.dp),
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 Badge(record.variety, MangoYellow)
@@ -198,6 +236,60 @@ fun ResultScreen(
                 Icon(Icons.Default.Refresh, contentDescription = null, tint = MangoGreenPrimary, modifier = Modifier.size(16.dp))
                 Spacer(modifier = Modifier.width(6.dp))
                 Text("Scan Again", color = MangoGreenPrimary, fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+
+    // Full Screen Image Modal Dialog
+    if (showFullScreenImage) {
+        Dialog(
+            onDismissRequest = { showFullScreenImage = false },
+            properties = DialogProperties(usePlatformDefaultWidth = false)
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black)
+            ) {
+                AsyncImage(
+                    model = imageUri ?: record.image,
+                    contentDescription = "Full Image View",
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .padding(vertical = 40.dp),
+                    contentScale = ContentScale.Fit
+                )
+                
+                // Top Close Button
+                IconButton(
+                    onClick = { showFullScreenImage = false },
+                    modifier = Modifier
+                        .align(Alignment.TopEnd)
+                        .statusBarsPadding()
+                        .padding(16.dp)
+                        .size(40.dp)
+                        .background(Color.White.copy(alpha = 0.2f), CircleShape)
+                ) {
+                    Icon(Icons.Default.Close, contentDescription = "Close", tint = Color.White)
+                }
+
+                // Bottom Caption
+                Surface(
+                    color = Color.Black.copy(alpha = 0.6f),
+                    shape = RoundedCornerShape(20.dp),
+                    modifier = Modifier
+                        .align(Alignment.BottomCenter)
+                        .padding(bottom = 32.dp)
+                        .padding(horizontal = 20.dp)
+                ) {
+                    Text(
+                        text = "Full Image View · ${record.variety}",
+                        color = Color.White,
+                        fontSize = 13.sp,
+                        fontWeight = FontWeight.SemiBold,
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp)
+                    )
+                }
             }
         }
     }

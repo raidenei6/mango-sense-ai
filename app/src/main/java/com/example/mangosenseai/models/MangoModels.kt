@@ -9,8 +9,16 @@ enum class Ripeness(val label: String, val color: Long) {
     Overripe("Overripe", 0xFFF44336);
 
     companion object {
-        fun fromLabel(label: String): Ripeness =
-            entries.find { it.label.equals(label, ignoreCase = true) } ?: Unripe
+        fun fromLabel(label: String): Ripeness {
+            val clean = label.trim().lowercase()
+            return when {
+                clean.contains("partially") -> PartiallyRipe
+                clean.contains("overripe") -> Overripe
+                clean.contains("unripe") -> Unripe
+                clean.contains("ripe") -> Ripe
+                else -> entries.find { it.label.equals(label, ignoreCase = true) } ?: Ripe
+            }
+        }
     }
 }
 
@@ -21,8 +29,16 @@ enum class Grade(val label: String, val color: Long) {
     Reject("Reject", 0xFFC62828);
 
     companion object {
-        fun fromLabel(label: String): Grade =
-            entries.find { it.label.equals(label, ignoreCase = true) } ?: Reject
+        fun fromLabel(label: String): Grade {
+            val clean = label.trim().lowercase()
+            return when {
+                clean.contains("extra") || clean == "grade a" || clean == "gradea" -> ExtraClass
+                clean.contains("class ii") || clean.contains("class 2") || clean == "grade c" || clean == "gradec" -> ClassII
+                clean.contains("class i") || clean.contains("class 1") || clean == "grade b" || clean == "gradeb" -> ClassI
+                clean.contains("reject") -> Reject
+                else -> entries.find { it.label.equals(label, ignoreCase = true) } ?: ExtraClass
+            }
+        }
     }
 }
 
@@ -32,8 +48,15 @@ enum class Size(val label: String, val color: Long) {
     Large("Large", 0xFFFF9800);
 
     companion object {
-        fun fromLabel(label: String): Size =
-            entries.find { it.label.equals(label, ignoreCase = true) } ?: Medium
+        fun fromLabel(label: String): Size {
+            val clean = label.trim().lowercase()
+            return when {
+                clean.contains("small") -> Small
+                clean.contains("large") -> Large
+                clean.contains("medium") -> Medium
+                else -> entries.find { it.label.equals(label, ignoreCase = true) } ?: Medium
+            }
+        }
     }
 }
 

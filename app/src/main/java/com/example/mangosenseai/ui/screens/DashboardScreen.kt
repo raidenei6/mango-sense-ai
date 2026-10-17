@@ -16,6 +16,7 @@ import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
@@ -69,16 +70,12 @@ fun DashboardScreen(
             .background(MaterialTheme.colorScheme.background)
     ) {
         item {
-            HeaderSection(onScanClick, onUploadClick)
-        }
-
-        item {
             StatsSection(stats)
         }
 
-        item {
-            ChartSection(weeklyData, currentDayIndex)
-        }
+//        item {
+//            ChartSection(weeklyData, currentDayIndex)
+//        }
 
         item {
             VarietiesSection(varieties, onVarietyClick)
@@ -103,30 +100,45 @@ fun HeaderSection(onScanClick: () -> Unit, onUploadClick: () -> Unit) {
                 Brush.linearGradient(listOf(MangoGreenDark, MangoGreenPrimary)),
                 RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
             )
-            .padding(20.dp)
-            .padding(bottom = 8.dp)
+            .padding(horizontal = 20.dp, vertical = 20.dp)
     ) {
-        Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-            Button(
-                onClick = onScanClick,
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFFFEB3B))
-            ) {
-                Icon(Icons.Default.CameraAlt, contentDescription = null, tint = MangoGreenDark, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Scan Mango", color = MangoGreenDark, fontWeight = FontWeight.Bold)
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            horizontalArrangement = Arrangement.SpaceBetween,
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            Column {
+                Text(
+                    text = "Mangoriqsa",
+                    color = Color.White,
+                    fontSize = 26.sp,
+                    fontWeight = FontWeight.ExtraBold,
+                    letterSpacing = 0.5.sp
+                )
+                Spacer(modifier = Modifier.height(2.dp))
+                Text(
+                    text = "AI Quality Grading & Ripeness Detection",
+                    color = Color.White.copy(alpha = 0.8f),
+                    fontSize = 12.sp,
+                    fontWeight = FontWeight.Medium
+                )
             }
-            Button(
-                onClick = onUploadClick,
-                modifier = Modifier.weight(1f),
-                shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color.White.copy(alpha = 0.15f))
-            ) {
-                Icon(Icons.Default.Upload, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Upload", color = Color.White, fontWeight = FontWeight.Bold)
-            }
+            
+//            Box(
+//                modifier = Modifier
+//                    .size(44.dp)
+//                    .clip(RoundedCornerShape(14.dp))
+//                    .background(Color.White.copy(alpha = 0.15f))
+//                    .clickable { onScanClick() },
+//                contentAlignment = Alignment.Center
+//            ) {
+//                Icon(
+//                    Icons.Default.CameraAlt,
+//                    contentDescription = "Scan",
+//                    tint = Color(0xFFFFEB3B),
+//                    modifier = Modifier.size(22.dp)
+//                )
+//            }
         }
     }
 }
@@ -199,7 +211,7 @@ private fun calculateDashboardStats(records: List<MangoRecord>): DashboardStats 
 @Composable
 fun ChartSection(data: List<Int>, currentDayIndex: Int) {
     var selectedDayIndex by remember { mutableIntStateOf(-1) }
-    
+
     Card(
         modifier = Modifier
             .padding(horizontal = 20.dp)
@@ -233,7 +245,7 @@ fun ChartSection(data: List<Int>, currentDayIndex: Int) {
             ) {
                 val days = listOf("Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun")
                 val maxVal = data.maxOrNull()?.coerceAtLeast(1) ?: 1
-                
+
                 data.forEachIndexed { index, value ->
                     Box(
                         modifier = Modifier
@@ -251,7 +263,7 @@ fun ChartSection(data: List<Int>, currentDayIndex: Int) {
                             modifier = Modifier.fillMaxSize()
                         ) {
                             val barHeight = (value.toFloat() / maxVal * 60).dp
-                            
+
                             Box(
                                 modifier = Modifier
                                     .fillMaxWidth(0.6f)

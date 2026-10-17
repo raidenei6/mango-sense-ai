@@ -12,6 +12,7 @@ import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.dp
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -82,12 +83,13 @@ fun MangoApp(
     }
 
     val showBottomNav = currentRoute !in listOf("splash", "landing", "scanner", "processing", "result")
-    val showTopBar = currentRoute in listOf("history", "analytics", "settings")
+    val showTopBar = currentRoute in listOf("dashboard", "history", "analytics", "settings")
 
     Scaffold(
         topBar = {
             if (showTopBar) {
                 val title = when (currentRoute) {
+                    "dashboard" -> "Mangoriqsa"
                     "history" -> "Classified Mangoes"
                     "analytics" -> "Analytics"
                     "settings" -> "Settings"
@@ -115,7 +117,10 @@ fun MangoApp(
         NavHost(
             navController = navController,
             startDestination = "splash",
-            modifier = Modifier.padding(innerPadding)
+            modifier = Modifier.padding(
+                top = if (showTopBar) innerPadding.calculateTopPadding() else 0.dp,
+                bottom = if (showBottomNav) innerPadding.calculateBottomPadding() else 0.dp
+            )
         ) {
             composable("splash") {
                 SplashScreen(onDone = { navController.navigate("landing") { popUpTo("splash") { inclusive = true } } })
@@ -143,10 +148,15 @@ fun MangoApp(
                 )
             }
             composable("scanner") {
-                ScannerScreen(onCapture = { uri ->
-                    capturedUri = uri
-                    navController.navigate("processing")
-                })
+                ScannerScreen(
+                    onCapture = { uri ->
+                        capturedUri = uri
+                        navController.navigate("processing")
+                    },
+                    onBack = {
+                        navController.popBackStack()
+                    }
+                )
             }
             composable("processing") {
                 capturedUri?.let { uri ->
