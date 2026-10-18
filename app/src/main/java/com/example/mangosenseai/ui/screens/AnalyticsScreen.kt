@@ -65,11 +65,21 @@ fun AnalyticsScreen(records: List<MangoRecord>) {
         }
 
         Column(modifier = Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 MangoStatCard("Total Processed", analyticsData.total.toString(), Icons.Default.Eco, MangoGreenPrimary, Color(0xFFE8F5E9), Modifier.weight(1f))
                 MangoStatCard("Avg Confidence", "${String.format(Locale.US, "%.1f", analyticsData.avgConfidence)}%", Icons.Default.Analytics, Color(0xFF7B1FA2), Color(0xFFF3E5F5), Modifier.weight(1f))
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 MangoStatCard("Top Grade", analyticsData.topGrade, Icons.Default.EmojiEvents, Color(0xFFFF9800), Color(0xFFFFF3E0), Modifier.weight(1f))
                 MangoStatCard("Top Variety", analyticsData.topVariety, Icons.Default.Inventory, Color(0xFF0288D1), Color(0xFFE1F5FE), Modifier.weight(1f))
             }

@@ -156,12 +156,22 @@ fun StatsSection(stats: DashboardStats) {
         Spacer(modifier = Modifier.height(12.dp))
         
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 MangoStatCard("Total Classified", stats.totalClassified.toString(), Icons.Default.Eco, MangoGreenPrimary, Color(0xFFE8F5E9), Modifier.weight(1f))
                 MangoStatCard("Today's Scans", stats.todayScans.toString(), Icons.Default.Camera, Color(0xFFFF9800), Color(0xFFFFF3E0), Modifier.weight(1f))
                 MangoStatCard("Avg. Conf.", "${String.format("%.1f", stats.avgConfidence)}%", Icons.Default.Timeline, Color(0xFF7B1FA2), Color(0xFFF3E5F5), Modifier.weight(1f))
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
                 MangoStatCard("Avg. Time", stats.avgTime, Icons.Default.Schedule, Color(0xFF0288D1), Color(0xFFE1F5FE), Modifier.weight(1f))
                 MangoStatCard("Top Variety", stats.topVariety, Icons.Default.Inventory, Color(0xFFF57F17), Color(0xFFFFFDE7), Modifier.weight(1f))
                 MangoStatCard("Top Grade", stats.topGrade, Icons.Default.EmojiEvents, MangoGreenPrimary, Color(0xFFE8F5E9), Modifier.weight(1f))

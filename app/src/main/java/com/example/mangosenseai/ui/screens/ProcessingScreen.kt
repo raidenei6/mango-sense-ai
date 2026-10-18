@@ -76,6 +76,11 @@ fun ProcessingScreen(
         
         result.onSuccess { record ->
             currentStep = 4
+            // Auto-save classification result to Cloudinary & Firestore
+            val saveResult = repository.uploadAndSave(imageUri, record)
+            saveResult.onFailure { error ->
+                android.util.Log.e("ProcessingScreen", "Auto-save failed: ${error.message}", error)
+            }
             delay(300)
             onDone(record)
         }.onFailure { exception ->

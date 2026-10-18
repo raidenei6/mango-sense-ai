@@ -36,14 +36,9 @@ import kotlinx.coroutines.launch
 fun ResultScreen(
     record: MangoRecord,
     imageUri: Uri? = null,
-    onSave: () -> Unit,
     onScanAgain: () -> Unit,
     onBack: () -> Unit
 ) {
-    val context = LocalContext.current
-    val scope = rememberCoroutineScope()
-    val repository = remember { MangoRepository(context) }
-    var isSaving by remember { mutableStateOf(false) }
     var showFullScreenImage by remember { mutableStateOf(false) }
 
     Column(
@@ -56,7 +51,7 @@ fun ResultScreen(
         Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .height(220.dp)
+                .height(250.dp)
                 .clickable { showFullScreenImage = true }
         ) {
             AsyncImage(
@@ -73,6 +68,8 @@ fun ResultScreen(
             IconButton(
                 onClick = onBack,
                 modifier = Modifier
+                    .align(Alignment.TopStart)
+                    .statusBarsPadding()
                     .padding(16.dp)
                     .size(36.dp)
                     .background(Color.Black.copy(alpha = 0.4f), CircleShape)
@@ -87,6 +84,7 @@ fun ResultScreen(
                 color = Color.Black.copy(alpha = 0.5f),
                 modifier = Modifier
                     .align(Alignment.TopEnd)
+                    .statusBarsPadding()
                     .padding(16.dp)
                     .size(36.dp)
             ) {
@@ -168,74 +166,15 @@ fun ResultScreen(
                 }
             }
 
-            // Actions
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                Button(
-                    onClick = {
-                        if (imageUri != null) {
-                            scope.launch {
-                                isSaving = true
-                                val result = repository.uploadAndSave(imageUri, record)
-                                isSaving = false
-                                result.onSuccess {
-                                    Toast.makeText(context, "Saved Successfully!", Toast.LENGTH_SHORT).show()
-                                    onSave()
-                                }.onFailure {
-                                    Toast.makeText(context, "Failed to save: ${it.message}", Toast.LENGTH_LONG).show()
-                                }
-                            }
-                        }
-                    },
-                    modifier = Modifier.weight(1f).height(54.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    colors = ButtonDefaults.buttonColors(containerColor = MangoGreenPrimary),
-                    enabled = !isSaving
-                ) {
-                    if (isSaving) {
-                        CircularProgressIndicator(modifier = Modifier.size(24.dp), color = Color.White, strokeWidth = 2.dp)
-                    } else {
-                        Icon(Icons.Default.CheckCircle, contentDescription = null, modifier = Modifier.size(16.dp))
-                        Spacer(modifier = Modifier.width(6.dp))
-                        Text("Save", fontWeight = FontWeight.Bold)
-                    }
-                }
-                OutlinedButton(
-                    onClick = { },
-                    modifier = Modifier.weight(1f).height(54.dp),
-                    shape = RoundedCornerShape(16.dp),
-                    border = ButtonDefaults.outlinedButtonBorder.copy(
-                        brush = Brush.verticalGradient(
-                            listOf(
-                                MaterialTheme.colorScheme.outline,
-                                MaterialTheme.colorScheme.outline
-                            )
-                        )
-                    )
-                ) {
-                    Icon(
-                        Icons.Default.Share,
-                        contentDescription = null,
-                        modifier = Modifier.size(16.dp),
-                        tint = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.width(6.dp))
-                    Text(
-                        text = "Share",
-                        color = MaterialTheme.colorScheme.onSurface,
-                        fontWeight = FontWeight.SemiBold
-                    )
-                }
-            }
-            
             Button(
                 onClick = onScanAgain,
                 modifier = Modifier.fillMaxWidth().height(54.dp),
                 shape = RoundedCornerShape(16.dp),
-                colors = ButtonDefaults.buttonColors(containerColor = Color(0xFFF1F8E9))
+                colors = ButtonDefaults.buttonColors(containerColor = MangoGreenPrimary)
             ) {
-                Icon(Icons.Default.Refresh, contentDescription = null, tint = MangoGreenPrimary, modifier = Modifier.size(16.dp))
-                Spacer(modifier = Modifier.width(6.dp))
-                Text("Scan Again", color = MangoGreenPrimary, fontWeight = FontWeight.Bold)
+                Icon(Icons.Default.Refresh, contentDescription = null, tint = Color.White, modifier = Modifier.size(18.dp))
+                Spacer(modifier = Modifier.width(8.dp))
+                Text("Scan Again", color = Color.White, fontWeight = FontWeight.Bold, fontSize = 16.sp)
             }
         }
     }

@@ -182,10 +182,6 @@ fun MangoApp(
                     ResultScreen(
                         record = result,
                         imageUri = capturedUri,
-                        onSave = { 
-                            classificationResult = null
-                            navController.navigate("dashboard") { popUpTo("dashboard") { inclusive = true } } 
-                        },
                         onScanAgain = { 
                             classificationResult = null
                             navController.navigate("scanner") { popUpTo("scanner") { inclusive = true } } 
